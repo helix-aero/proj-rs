@@ -7516,7 +7516,8 @@ src/projections/nsper.rs	projections::nsper::Perspective::distance_ellipsoid	fn	
 src/projections/nsper.rs	projections::nsper::Perspective::forward	fn	18	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::geocentric	fn	9	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::input_kind	fn	3	translated	
-src/projections/nsper.rs	projections::nsper::Perspective::inverse	fn	49	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::inverse	fn	38	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::meet	fn	26	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::new	fn	14	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::output_kind	fn	3	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::sees	fn	26	translated	
@@ -7526,6 +7527,7 @@ src/projections/nsper.rs	projections::nsper::build	fn	35	translated
 src/projections/nsper.rs	projections::nsper::dot	fn	3	translated	
 src/projections/nsper.rs	projections::nsper::extra_keys	fn	7	translated	
 src/projections/nsper.rs	projections::nsper::finish	fn	50	translated	
+src/projections/nsper.rs	projections::nsper::point	fn	8	translated	
 src/projections/nsper.rs	projections::nsper::vertical	fn	4	translated	
 src/projections/nzmg.rs	projections::nzmg::AXIS	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::BF	const	26	translated	
@@ -7604,7 +7606,7 @@ src/projections/ortho.rs	projections::ortho::KEYS	const	1	translated
 src/projections/ortho.rs	projections::ortho::Mode	enum	7	translated	
 src/projections/ortho.rs	projections::ortho::Ortho	struct	15	translated	
 src/projections/ortho.rs	projections::ortho::Ortho::forward	fn	17	translated	
-src/projections/ortho.rs	projections::ortho::Ortho::inverse	fn	96	translated	
+src/projections/ortho.rs	projections::ortho::Ortho::inverse	fn	69	translated	
 src/projections/ortho.rs	projections::ortho::Ortho::rotate_fwd	fn	6	translated	
 src/projections/ortho.rs	projections::ortho::Ortho::rotate_inv	fn	6	translated	
 src/projections/ortho.rs	projections::ortho::Ortho::sphere_forward	fn	32	translated	
@@ -8581,7 +8583,7 @@ src/engine.rs	tmerc_approx::ApproxTmerc::Kernel_inverse	fn	3	translated
 src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::forward	fn	18	translated	
 src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::from_radians	fn	24	translated	
 src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::fwd_unit	fn	29	translated	
-src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::inv_unit	fn	26	translated	
+src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::inv_unit	fn	27	translated	
 src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::inverse	fn	18	translated	
 src/tmerc_approx.rs	tmerc_approx::ApproxTmerc::try_new	fn	29	translated	
 src/tmerc_approx.rs	tmerc_approx::FC1	const	1	translated	

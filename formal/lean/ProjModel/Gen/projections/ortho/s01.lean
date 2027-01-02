@@ -1,6 +1,5 @@
 -- Written by formal/extract from src/projections/ortho.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.angle
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.projections.ortho.s00
 
@@ -96,42 +95,15 @@ namespace ProjModel
     return (lam, phi)
   | Gen.projections.ortho.Mode.Oblique =>
     let yy := (y'2 - self.y_shift) / self.y_scale
-    if ((x'1 * x'1) + (yy * yy)) > ((1.0 : α) + (1.0e-11 : α)) then
+    let rest := ((1.0 : α) - (x'1 * x'1)) - (yy * yy)
+    if rest < (-1.0e-11 : α) then
       throw Gen.engine.TransformError.OutsideDomain
-    let t'7 ← Gen.projections.ortho.Ortho.sphere_inverse_unrotated (α := α) self x'1 yy
-    let mut guess := t'7
-    for _ in Rs.rangeI (0 : Int) (20 : Int) do
-      let cosphi := Num.cos guess.2
-      let sinphi := Num.sin guess.2
-      let coslam := Num.cos guess.1
-      let sinlam := Num.sin guess.1
-      let one := (1.0 : α) - ((self.es * sinphi) * sinphi)
-      let nu := (1.0 : α) / (Num.sqrt one)
-      let xn := (nu * cosphi) * sinlam
-      let yn := (nu * ((sinphi * self.cosph0) - ((cosphi * self.sinph0) * coslam))) + ((self.es * ((self.nu0 * self.sinph0) - (nu * sinphi))) * self.cosph0)
-      let rho := (((1.0 : α) - self.es) * nu) / one
-      let j11 := ((-rho) * sinphi) * sinlam
-      let j12 := (nu * cosphi) * coslam
-      let j21 := rho * ((cosphi * self.cosph0) + ((sinphi * self.sinph0) * coslam))
-      let j22 := ((nu * self.sinph0) * cosphi) * sinlam
-      let det := (j11 * j22) - (j12 * j21)
-      if Num.eq det (0.0 : α) then
-        throw Gen.engine.TransformError.OutsideDomain
-      let dx := x'1 - xn
-      let dy := y'2 - yn
-      let dphi := ((j22 * dx) - (j12 * dy)) / det
-      let dlam := (((-j21) * dx) + (j11 * dy)) / det
-      guess := (guess.1, (guess.2 + dphi))
-      if guess.2 > (Rs.fracPi2 : α) then
-        guess := (guess.1, ((Rs.fracPi2 : α) - (guess.2 - (Rs.fracPi2 : α))))
-        guess := (((Gen.angle.adjlon (α := α)) (guess.1 + (Num.pi : α))), guess.2)
-      else
-        if guess.2 < (-(Rs.fracPi2 : α)) then
-          guess := (guess.1, ((-(Rs.fracPi2 : α)) + ((-(Rs.fracPi2 : α)) - guess.2)))
-          guess := (((Gen.angle.adjlon (α := α)) (guess.1 + (Num.pi : α))), guess.2)
-      guess := ((guess.1 + dlam), guess.2)
-      if ((Num.abs dphi) < (1.0e-12 : α)) ∧ ((Num.abs dlam) < (1.0e-12 : α)) then
-        return guess
-    throw Gen.engine.TransformError.OutsideDomain
+    let polar := Num.sqrt self.one_es
+    let (sinview, cosview) := (self.sinph0 / self.y_scale, (self.cosph0 * polar) / self.y_scale)
+    let toward := Num.sqrt (Num.max rest (0.0 : α))
+    let across := (toward * cosview) - (yy * sinview)
+    let axial := (toward * sinview) + (yy * cosview)
+    let phi := Num.atan2 axial (polar * (Num.hypot x'1 across))
+    return (Num.atan2 x'1 across, phi)
 
 end ProjModel

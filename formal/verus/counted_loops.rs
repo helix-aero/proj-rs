@@ -491,8 +491,8 @@ mod geodesic {
                     calp1 = (calp1a + calp1b) / 2.0;
                     norm2(&mut salp1, &mut calp1);
                     tripn = false;
-                    tripb = (salp1a - salp1).abs() + (calp1a - calp1) < TOLB
-                        || (salp1 - salp1b).abs() + (calp1 - calp1b) < TOLB;
+                    tripb = (salp1a - salp1).abs() + (calp1a - calp1).abs() < TOLB
+                        || (salp1 - salp1b).abs() + (calp1 - calp1b).abs() < TOLB;
                     numit += 1;
                 };
                 // verus-mirror:end geodesic_inverse_solution_loop

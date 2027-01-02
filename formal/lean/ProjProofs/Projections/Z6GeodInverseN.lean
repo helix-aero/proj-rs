@@ -58,21 +58,23 @@ theorem z6_direct_range (g : Geodesic ℝ) (lat1 lon1 azi1 s : ℝ) (hf : ¬ (0.
   rw [hp]
   exact (x3_d_ang_normalize_spec _).1
 
-/-- **There and back along a meridian**: two places off the poles, not both on the equator, on the same meridian (`d = 0`), or on opposite meridians
-(`|d| = 180`) when the sum of the tangents of their latitudes is 1/4 or more. With `(s, az)` the answer of `inverse`, `direct` from the first place
-answers the second latitude within `395 |n|^7 + 2e-90` rad, and its longitude exactly, by whole turns. -/
+/-- **There and back along a meridian**: two places off the poles, on the same meridian (`d = 0`), or on opposite meridians (`|d| = 180`); then, on
+a prolate ellipsoid, the sum of the tangents of their latitudes must be 1/4 or more. With `(s, az)` the answer of `inverse`, `direct` from the first
+place answers the second latitude within `795 |n|^7 + 1e-89` rad; when its cosine is `25000 |n|^7 + 1e-87` or more, within `395 |n|^7 + 2e-90` rad,
+and its longitude exactly, by whole turns. -/
 theorem z6_meridian_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g.n = f / (2 - f)) (ha : 0 < a) (hf : |f| ≤ 1 / 100)
     (lat1 lon1 lat2 lon2 d κ : ℝ) (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1)
-    (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2) (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d)
-    (hκ : d = 0 ∧ κ = 1 ∨ |d| = 180 ∧ κ = -1) (anti : κ = -1 → 1 / 4 ≤ |tan (lat1 * (π / 180)) + tan (lat2 * (π / 180))|)
-    (wide : 25000 * |f / (2 - f)| ^ 7 + 1e-87 ≤ cos (lat2 * (π / 180)))
+    (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2) (hd : (ang_diff lon1 lon2).1 = d)
+    (hκ : d = 0 ∧ κ = 1 ∨ |d| = 180 ∧ κ = -1) (anti : κ = -1 → 0 ≤ f ∨ 1 / 4 ≤ |tan (lat1 * (π / 180)) + tan (lat2 * (π / 180))|)
     (s az la lo : ℝ) (there : g.inverse lat1 lon1 lat2 lon2 = (s, az)) (again : g.direct lat1 lon1 az s = (la, lo)) :
-    0 ≤ s ∧ |(la - lat2) * (π / 180)| ≤ 395 * |f / (2 - f)| ^ 7 + 2e-90 ∧ ∃ k : ℤ, lo = lon2 + 360 * k := by
+    0 ≤ s ∧ |(la - lat2) * (π / 180)| ≤ 795 * |f / (2 - f)| ^ 7 + 1e-89 ∧
+      (25000 * |f / (2 - f)| ^ 7 + 1e-87 ≤ cos (lat2 * (π / 180)) →
+        |(la - lat2) * (π / 180)| ≤ 395 * |f / (2 - f)| ^ 7 + 2e-90 ∧ ∃ k : ℤ, lo = lon2 + 360 * k) := by
   have g0 : 0 < 1 - f := by linarith [(abs_le.mp hf).2]
   have t0 : (0 : ℝ) < tiny := by
     unfold tiny
     exact sqrt_pos.mpr (by set_option exponentiation.threshold 400 in norm_num [num_ofScientific])
-  obtain ⟨s0, m1, m2, mer⟩ := z6_meridian_arc g a f hg gn ha hf lat1 lon1 lat2 lon2 d κ h1 h2 c1 c2 hne hd hκ anti
+  obtain ⟨s0, m1, m2, mer⟩ := z6_meridian_arc g a f hg gn ha hf lat1 lon1 lat2 lon2 d κ h1 h2 c1 c2 hd hκ anti
   obtain ⟨sol, hsol⟩ : ∃ sol, sol = g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ)) := ⟨_, rfl⟩
   have e : g.inverse lat1 lon1 lat2 lon2 = (sol.s12, atan2dx sol.salp1 sol.calp1) := by rw [hsol]; rfl
   rw [← hsol] at s0 m1 m2 mer
@@ -81,11 +83,14 @@ theorem z6_meridian_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a
   rw [← e.2] at y1 y2
   rw [← e.1] at s0 mer
   have hκ' : κ = 1 ∨ κ = -1 := by rcases hκ with ⟨-, k⟩ | ⟨-, k⟩ <;> simp [k]
+  have b0 := z6_meridian_direct_lat g a f hg ha hf lat1 lon1 az lat2 sol.calp1 κ _ _ h1 c1 h2 (lt_of_lt_of_le t0 c2) (by rw [y1, m1]) y2 m2 hκ' mer
+    (by norm_num)
+  rw [mul_div_cancel₀ _ (mul_pos ha g0).ne', again] at b0
+  refine ⟨s0, b0.trans (by norm_num; linarith), fun wide => ?_⟩
   obtain ⟨b1, k, b2⟩ := z6_meridian_direct g a f hg ha hf lat1 lon1 az lat2 sol.calp1 κ _ _ h1 c1 h2 (lt_of_lt_of_le t0 c2)
       (by rw [y1, m1]) y2 m2 hκ' mer
     (le_trans (by norm_num) wide)
   rw [mul_div_cancel₀ _ (mul_pos ha g0).ne', again] at b1 b2
-  refine ⟨s0, b1.trans (by norm_num), ?_⟩
   obtain ⟨-, ⟨j, hj⟩, -⟩ := ang_diff_spec lon1 lon2
   rw [hd] at hj
   have p : π / 180 ≠ 0 := by positivity
@@ -98,10 +103,11 @@ theorem z6_meridian_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a
       · exact ⟨1, by rw [show d = -180 by linarith]; push_cast; ring⟩
   obtain ⟨i, hi⟩ := turn
   rw [hi] at b2
-  refine ⟨k + i - j, mul_right_cancel₀ p ?_⟩
+  refine ⟨b1.trans (by norm_num), k + i - j, mul_right_cancel₀ p ?_⟩
   rw [b2]
   push_cast
   linear_combination (π / 180) * hj
+
 
 set_option maxHeartbeats 1000000 in
 /-- **`direct` undoes `inverse`**, whatever case the solver takes. Two places off the poles whose longitudes differ by `d` degrees, `|d| < 180`; if
@@ -147,7 +153,7 @@ theorem z6_direct_undoes_inverse (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f
     rw [b2, sub_self, zero_mul, abs_zero]; positivity
   by_cases d0 : d = 0
   · have flat : ¬ (1 : ℝ) = -1 := by norm_num
-    obtain ⟨s0, m1, m2, mer⟩ := z6_meridian_arc g a f hg gn ha hf lat1 lon1 lat2 lon2 d 1 h1 h2 c1 c2 hq hd (Or.inl ⟨d0, rfl⟩)
+    obtain ⟨s0, m1, m2, mer⟩ := z6_meridian_arc g a f hg gn ha hf lat1 lon1 lat2 lon2 d 1 h1 h2 c1 c2 hd (Or.inl ⟨d0, rfl⟩)
         (fun h => absurd h flat)
     obtain ⟨sol, hsol⟩ : ∃ sol, sol = g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ)) := ⟨_, rfl⟩
     have e : g.inverse lat1 lon1 lat2 lon2 = (sol.s12, atan2dx sol.salp1 sol.calp1) := by rw [hsol]; rfl
@@ -193,15 +199,17 @@ theorem z6_direct_undoes_inverse (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f
       norm_num; linarith
   rw [turn.resolve_right (fun h => d0 h.1)] at again
   by_cases sh : ShortLine g lat1 lat2 d
-  · obtain ⟨s0, b1, b2⟩ := z6_short_there_and_back g a f hg et ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hq hd d0 (short sh) sh s az la lo there again
+  · obtain ⟨s0, b1, b2⟩ := z6_short_there_and_back g a f hg et ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hq hd d0
+        ((short sh).trans (by norm_num)) sh s az la lo there again
     obtain ⟨k, b3⟩ := b2 (le_trans (by norm_num; linarith) wide)
     refine ⟨s0, b1.trans (by norm_num; linarith), _, k, Or.inl rfl, b3.trans
         (le_trans (div_le_div_of_nonneg_right ?_ cp.le) (le_add_of_nonneg_left r0))⟩
     norm_num
-  · obtain ⟨b1, b2, out⟩ := z6_geodesic_there_and_back g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hq hd d0 d1 sh s az la lo there again
+  · obtain ⟨b1, b2, out⟩ := z6_geodesic_there_and_back g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2
+        (fun h => absurd h hq) hd d0 d1 sh s az la lo there again
     obtain ⟨k, b3⟩ := b2 (le_trans (by norm_num; linarith) wide)
     have s0 : 0 ≤ s := by
-      have h := (z6_solution_link g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hq hd d0 d1 sh).2.1
+      have h := (z6_solution_link g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 (fun h => absurd h hq) hd d0 d1 sh).2.1
       have e : g.inverse lat1 lon1 lat2 lon2 = ((g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ))).s12, _) := rfl
       rw [there, Prod.mk.injEq] at e
       rw [e.1]; exact h

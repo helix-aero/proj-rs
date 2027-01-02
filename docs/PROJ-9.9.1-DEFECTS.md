@@ -61,6 +61,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 | toute projection, coordonnée à moins l'infini (`proj_trans`, pas `cct`) | `merc` ou `lcc`, ordonnée −∞ au retour | le pôle Sud, sans erreur | refus, comme pour plus l'infini |
 | toute autre opération, coordonnée à moins l'infini (`proj_trans`) | `cart`, X à −∞ au retour | `180 nan nan`, sans erreur | refus, comme pour plus l'infini |
 | `unitconvert`, latitude ou ordonnée à plus l'infini (longitude à plus l'infini : refusée par PROJ) | `+xy_in=m +xy_out=km`, `1000 inf` | `1 inf`, sans erreur | refus. Une hauteur infinie, donc absente, passe, comme dans PROJ |
+| `ortho +ellps=WGS84 +lat_0=30`, au bord du disque | `0 -60`, aller-retour | refus : l'itération ne converge pas | `0 -59.99999915`, redessiné au même point. L'inverse est une formule |
+| `tmerc +approx`, `utm +approx`, retour | `411885.317541768 5780365.447515811`, dessiné par l'algorithme exact pour `6 52` | `5.9999999953 51.9999999956`, 0,5 mm au sud : un terme de la série manque | `5.9999999953 52.0000000002`, 0,02 mm. Écart de 7 µm à 3° du méridien central |
 | `unitconvert`, date hors du calendrier : année décimale au-delà de ±10000, jour julien modifié au-delà de ±1e8, `yyyymmdd` d'une année hors de −10000 à 1000000 | `+t_in=decimalyear +t_out=mjd`, heure `20000` | heure 0, le 17 novembre 1858, sans erreur ; PROJ ne répond jamais pour un jour de 1e300 | refus. Une heure infinie, donc absente, passe |
 | `vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1`, retour | `-179 -17 1.548774` | hauteur 185.853 | hauteur 0 |
 | `vertoffset +slope_lon=1 +lon_wrap=180`, sur le méridien opposé à `+lon_0` | `-180 0 0` aller puis retour | hauteur −194,289 m | 0 : ce méridien a une seule hauteur, qu'il s'écrive −180 ou 180 |

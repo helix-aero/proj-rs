@@ -10,18 +10,14 @@ open LotC
 
 /-- `degrees` and `radians` undo each other, both ways. -/
 theorem degrees_radians (x : ℝ) : degrees (radians x) = x ∧ radians (degrees x) = x := by
-  have h : (0.017453292519943296 : ℝ) ≠ 0 := by norm_num
-  simp only [degrees, radians, DEG_TO_RAD, num_mul, num_div]
+  have h := Real.pi_pos.ne'
+  have z : (180.0 : ℝ) ≠ 0 := by norm_num
+  simp only [degrees, radians, DEG_TO_RAD, num_mul, num_div, num_pi]
   constructor <;> field_simp
 
-/-- The literal factor is `π / 180` to within `3e-19`. -/
-theorem radians_near_pi (d : ℝ) : |radians d - d * (Real.pi / 180)| ≤ |d| * (3 / 10 ^ 19) := by
-  have h1 := Real.pi_gt_d20
-  have h2 := Real.pi_lt_d20
-  simp only [radians, DEG_TO_RAD, num_mul]
-  rw [← mul_sub, abs_mul]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg d)
-  rw [abs_le]; constructor <;> norm_num at h1 h2 ⊢ <;> linarith
+/-- The factor is `π / 180`. -/
+theorem radians_near_pi (d : ℝ) : radians d = d * (Real.pi / 180) := by
+  simp only [radians, DEG_TO_RAD, num_mul, num_div, num_pi, show (180.0 : ℝ) = 180 by norm_num]
 
 /-- A latitude within `[-90, 90]` is kept; any other is turned into NaN. -/
 theorem lat_fix_spec (x : ℝ) : (|x| ≤ 90 → lat_fix x = x) ∧ (90 < |x| → lat_fix x = Num.nan) := by

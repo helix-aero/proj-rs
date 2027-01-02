@@ -179,7 +179,8 @@ impl ApproxTmerc {
         let d = x * con.sqrt() / self.k0;
         let ds = d * d;
         let phi_poly = 1385.0 + t2 * (3633.0 + t2 * (4095.0 + 1575.0 * t2));
-        let phi_mid = 61.0 + t2 * (90.0 - 252.0 * n + 45.0 * t2) + 46.0 * n - ds * FC8 * phi_poly;
+        let phi_mid = 61.0 + t2 * (90.0 - 252.0 * n + t2 * (45.0 - 90.0 * n)) + 46.0 * n
+            - ds * FC8 * phi_poly;
         let phi_inner = 5.0 + t2 * (3.0 - 9.0 * n) + n * (1.0 - 4.0 * n) - ds * FC6 * phi_mid;
         phi -= (con * t * ds / (1.0 - self.es)) * FC2 * (1.0 - ds * FC4 * phi_inner);
         let lam_poly = 61.0 + t2 * (662.0 + t2 * (1320.0 + 720.0 * t2));

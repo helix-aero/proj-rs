@@ -1608,3 +1608,65 @@ fn a_northing_above_the_map_of_kavrayskiy_is_refused() {
         }
     }
 }
+
+/// The inverse of `tmerc +approx` has the whole term of degree 6 in latitude: checked with the exact algorithm, six degrees from the central
+/// meridian, where the missing part was 7.7e-11 rad.
+#[test]
+fn the_approximate_tmerc_comes_back_to_the_latitude() {
+    let exact = Operation::create("+proj=tmerc +algo=poder_engsager +ellps=WGS84").expect("exact");
+    let approximate = Operation::create("+proj=tmerc +approx +ellps=WGS84").expect("approximate");
+    for latitude in [-70.0_f64, -52.0, -40.0, 40.0, 52.0, 70.0] {
+        let place = Xyzt::xy(6.0_f64.to_radians(), latitude.to_radians());
+        let drawn = exact.forward(place).expect("there");
+        let back = approximate.inverse(drawn).expect("back");
+        let gap = (back.y - place.y).abs();
+        assert!(gap < 1.2e-11, "{latitude}: {gap:e}");
+    }
+}
+
+/// `ortho` on an ellipsoid, oblique: the inverse is a formula, and answers for every place drawn, up to the limb.
+#[test]
+fn ortho_on_an_ellipsoid_comes_back_up_to_the_limb() {
+    for origin in [-60.0_f64, 1e-6, 37.0, 89.0] {
+        let step =
+            Operation::create(&format!("+proj=ortho +ellps=WGS84 +lat_0={origin}")).expect("ortho");
+        let (sin0, cos0) = origin.to_radians().sin_cos();
+        for azimuth in 0..36 {
+            for height in [89.0_f64, 45.0, 1.0, 0.01] {
+                let (cosc, sinc) = height.to_radians().sin_cos();
+                let (sina, cosa) = (f64::from(azimuth) * 10.0 + 3.0).to_radians().sin_cos();
+                let latitude = (sin0 * cosc + cos0 * sinc * cosa).asin();
+                let longitude = (sinc * sina).atan2(cosc * cos0 - sinc * sin0 * cosa);
+                let drawn = step.forward(Xyzt::xy(longitude, latitude)).expect("there");
+                let back = step.inverse(drawn).expect("back");
+                let gap = (back.y - latitude).hypot((back.x - longitude).sin() * latitude.cos());
+                assert!(
+                    gap * height.to_radians().sin() < 2e-15,
+                    "{origin} {azimuth} {height}: {gap:e}"
+                );
+            }
+        }
+    }
+}
+
+/// `nsper +ellipsoidal` seen from a million kilometres: the search of the inverse gave up on places well in view.
+#[test]
+fn a_place_seen_from_far_away_comes_back() {
+    let step =
+        Operation::create("+proj=nsper +ellipsoidal +lat_0=48 +h=1e9 +ellps=WGS84").expect("nsper");
+    for longitude in [-60.0_f64, -20.0, 0.0, 7.0, 45.0, 60.0] {
+        for latitude in [0.0_f64, 30.0, 47.0, 70.0] {
+            let place = Xyzt {
+                z: 9000.0,
+                ..Xyzt::xy(longitude.to_radians(), latitude.to_radians())
+            };
+            let back = step
+                .inverse(step.forward(place).expect("there"))
+                .expect("back");
+            assert!(
+                (back.x - place.x).abs() < 1e-9 && (back.y - place.y).abs() < 1e-9,
+                "{longitude} {latitude}: {back:?}"
+            );
+        }
+    }
+}

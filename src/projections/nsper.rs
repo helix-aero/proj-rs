@@ -190,6 +190,42 @@ impl Perspective {
         ];
         self.up(place) < self.h && dot(near, near) >= 1.0
     }
+
+    /// How far along the line, in `ray`, the height is the one asked: between `under`, where it is that one or less, and `over`, where it is more.
+    /// Newton's rounds stay between the two, then each round halves what is left: there is always an answer.
+    fn meet(&self, eye: [f64; 3], ray: [f64; 3], height: f64, under: f64, over: f64) -> f64 {
+        const CLOSE: f64 = 1e-7;
+        let length = dot(ray, ray).sqrt();
+        let (mut under, mut over, mut along) = (under, over, under);
+        for round in 0..100 {
+            let at = point(eye, ray, along);
+            let (lam, phi, found) = cartesian_to_geodetic(self.frame.earth, at[0], at[1], at[2]);
+            if found > height {
+                over = along;
+            } else {
+                under = along;
+            }
+            if (found - height).abs() < CLOSE || (over - under).abs() * length < CLOSE {
+                return along;
+            }
+            let next = along - (found - height) / dot(vertical(lam, phi), ray);
+            along = if round < 10 && (next - under) * (next - over) < 0.0 {
+                next
+            } else {
+                0.5 * (under + over)
+            };
+        }
+        along
+    }
+}
+
+/// The point of a line that is `along` times `ray` away from its start.
+fn point(start: [f64; 3], ray: [f64; 3], along: f64) -> [f64; 3] {
+    [
+        start[0] + along * ray[0],
+        start[1] + along * ray[1],
+        start[2] + along * ray[2],
+    ]
 }
 
 /// Unit vector of the vertical at a longitude and a latitude.
@@ -222,7 +258,6 @@ impl Step for Perspective {
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
-        const CLOSE: f64 = 1e-7;
         let frame = &self.frame;
         let height = frame.vto_meter * coord.z - frame.z0;
         let plane = self.geocentric([
@@ -241,34 +276,24 @@ impl Step for Perspective {
         if !(root >= 0.0) {
             return Err(TransformError::OutsideDomain);
         }
-        let half = if height < self.eye_height {
-            -root.sqrt()
+        let (under, over) = if height < self.eye_height {
+            ((-qb - root.sqrt()) / qa, 0.0)
         } else {
-            root.sqrt()
+            let reach = dot(eye, eye).sqrt() + a;
+            ((-qb + root.sqrt()) / qa, reach / dot(ray, ray).sqrt())
         };
-        let mut along = (-qb + half) / qa;
-        for _ in 0..10 {
-            let at = [
-                eye[0] + along * ray[0],
-                eye[1] + along * ray[1],
-                eye[2] + along * ray[2],
-            ];
-            let (lam, phi, found) = cartesian_to_geodetic(frame.earth, at[0], at[1], at[2]);
-            if (found - height).abs() < CLOSE {
-                if !self.sees(at, vertical(lam, phi)) {
-                    return Err(TransformError::OutsideDomain);
-                }
-                let (lam, phi) = finish_angular(frame, lam, phi);
-                return Ok(Coord {
-                    x: lam,
-                    y: phi,
-                    z: height,
-                    t: coord.t,
-                });
-            }
-            along -= (found - height) / dot(vertical(lam, phi), ray);
+        let at = point(eye, ray, self.meet(eye, ray, height, under, over));
+        let (lam, phi, _) = cartesian_to_geodetic(frame.earth, at[0], at[1], at[2]);
+        if !self.sees(at, vertical(lam, phi)) {
+            return Err(TransformError::OutsideDomain);
         }
-        Err(TransformError::OutsideDomain)
+        let (lam, phi) = finish_angular(frame, lam, phi);
+        Ok(Coord {
+            x: lam,
+            y: phi,
+            z: height,
+            t: coord.t,
+        })
     }
 
     fn input_kind(&self) -> IoKind {

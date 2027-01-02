@@ -4,9 +4,8 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ ortho.cpp")]
 
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::FRAC_PI_2;
 
 const EPS10: f64 = 1e-10;
 
@@ -214,47 +213,20 @@ impl Kernel for Ortho {
             }
             Mode::Oblique => {
                 let yy = (y - self.y_shift) / self.y_scale;
-                if x * x + yy * yy > 1.0 + 1e-11 {
+                let rest = 1.0 - x * x - yy * yy;
+                if rest < -1e-11 {
                     return Err(TransformError::OutsideDomain);
                 }
-                let mut guess = self.sphere_inverse_unrotated(x, yy)?;
-                for _ in 0..20 {
-                    let cosphi = guess.1.cos();
-                    let sinphi = guess.1.sin();
-                    let coslam = guess.0.cos();
-                    let sinlam = guess.0.sin();
-                    let one = 1.0 - self.es * sinphi * sinphi;
-                    let nu = 1.0 / one.sqrt();
-                    let xn = nu * cosphi * sinlam;
-                    let yn = nu * (sinphi * self.cosph0 - cosphi * self.sinph0 * coslam)
-                        + self.es * (self.nu0 * self.sinph0 - nu * sinphi) * self.cosph0;
-                    let rho = (1.0 - self.es) * nu / one;
-                    let j11 = -rho * sinphi * sinlam;
-                    let j12 = nu * cosphi * coslam;
-                    let j21 = rho * (cosphi * self.cosph0 + sinphi * self.sinph0 * coslam);
-                    let j22 = nu * self.sinph0 * cosphi * sinlam;
-                    let det = j11 * j22 - j12 * j21;
-                    if det == 0.0 {
-                        return Err(TransformError::OutsideDomain);
-                    }
-                    let dx = x - xn;
-                    let dy = y - yn;
-                    let dphi = (j22 * dx - j12 * dy) / det;
-                    let dlam = (-j21 * dx + j11 * dy) / det;
-                    guess.1 += dphi;
-                    if guess.1 > FRAC_PI_2 {
-                        guess.1 = FRAC_PI_2 - (guess.1 - FRAC_PI_2);
-                        guess.0 = adjlon(guess.0 + PI);
-                    } else if guess.1 < -FRAC_PI_2 {
-                        guess.1 = -FRAC_PI_2 + (-FRAC_PI_2 - guess.1);
-                        guess.0 = adjlon(guess.0 + PI);
-                    }
-                    guess.0 += dlam;
-                    if dphi.abs() < 1e-12 && dlam.abs() < 1e-12 {
-                        return Ok(guess);
-                    }
-                }
-                Err(TransformError::OutsideDomain)
+                let polar = self.one_es.sqrt();
+                let (sinview, cosview) = (
+                    self.sinph0 / self.y_scale,
+                    self.cosph0 * polar / self.y_scale,
+                );
+                let toward = rest.max(0.0).sqrt();
+                let across = toward * cosview - yy * sinview;
+                let axial = toward * sinview + yy * cosview;
+                let phi = axial.atan2(polar * x.hypot(across));
+                Ok((x.atan2(across), phi))
             }
         }
     }
@@ -299,7 +271,7 @@ pub(crate) fn build(
             one_es: frame.earth.one_es(),
             nu0,
             y_shift: frame.earth.es() * nu0 * sinph0 * cosph0,
-            y_scale: 1.0 / (1.0 - frame.earth.es() * cosph0 * cosph0).sqrt(),
+            y_scale: (1.0 - frame.earth.es() * cosph0 * cosph0).sqrt(),
             ellips,
         },
     ))

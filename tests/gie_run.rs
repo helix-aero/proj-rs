@@ -60,13 +60,17 @@ const CORRECTED: &[(&str, &str, usize)] = &[
     ("builtins.gie", "+proj=wink2   +a=6400000    +lat_1=0.5", 4),
     // The latitude of Wagner V is multiplied by 0.8855: the pole was not half as long as the equator.
     ("builtins.gie", "+proj=wag5   +a=6400000", 8),
+    // The image of a place on the limb, `0 -60`, was refused: the iteration did not converge.
+    ("builtins.gie", "+proj=ortho +ellps=WGS84 +lat_0=30", 1),
 ];
 
 /// Moves the cases of [`CORRECTED`] from the failures to the handled cases.
 fn accept_corrected(name: &str, counts: &mut Counts, notes: &mut Vec<String>) {
     for (_, definition, cases) in CORRECTED.iter().filter(|(file, ..)| *file == name) {
         let before = notes.len();
-        notes.retain(|note| !note.contains(&format!("[{definition}")));
+        notes.retain(|note| {
+            !note.contains(&format!("[{definition}")) && !note.contains(&format!("[\"{definition}"))
+        });
         let found = before - notes.len();
         assert_eq!(found, *cases, "{name}: corrected cases of {definition}");
         let found = u64::try_from(found).expect("a count");

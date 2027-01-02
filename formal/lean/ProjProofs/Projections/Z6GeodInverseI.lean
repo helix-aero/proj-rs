@@ -78,10 +78,67 @@ theorem z6_coefs {e : ℝ} (he : |e| ≤ 1 / 100) : (∑ l ∈ Finset.range 6, |
     norm_num at a1 a2 a3 a4 a5 a6 ⊢
     linarith
 
-/-- What `lengths` adds to the reduced length is small. -/
+/-- Over nearly half a turn, a sine series comes back near its first value. -/
+theorem z6_series_turn_near {C : ℕ → ℝ} {K : ℝ} (h : ∑ l ∈ Finset.range 6, |C (l + 1)| * (((l + 1 : ℕ) : ℝ) * 2) ≤ K) (t u : ℝ) :
+    |series C u - series C t| ≤ K * |sin (u - t)| := by
+  have mul (l : ℕ) (x : ℝ) : |sin ((l : ℝ) * x)| ≤ l * |sin x| := by
+    induction l with
+    | zero => simp
+    | succ n ih =>
+      push_cast
+      rw [add_mul, one_mul, sin_add]
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_mul]
+      have a1 := mul_le_mul ih (abs_cos_le_one x) (abs_nonneg _) (by positivity)
+      have a2 := mul_le_mul_of_nonneg_right (abs_cos_le_one ((n : ℝ) * x)) (abs_nonneg (sin x))
+      linarith
+  unfold series
+  rw [← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (le_trans (Finset.sum_le_sum fun l _ => ?_)
+    ((Finset.sum_mul _ _ _).symm.le.trans (mul_le_mul_of_nonneg_right h (abs_nonneg _))))
+  rw [← mul_sub, abs_mul, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  rw [sin_sub_sin, show (((l + 1 : ℕ) : ℝ) * (2 * u) - ((l + 1 : ℕ) : ℝ) * (2 * t)) / 2 = ((l + 1 : ℕ) : ℝ) * (u - t) by
+      ring, abs_mul, abs_mul, abs_two]
+  have a1 := mul (l + 1) (u - t)
+  have a2 := mul_le_mul a1 (abs_cos_le_one ((((l + 1 : ℕ) : ℝ) * (2 * u) + ((l + 1 : ℕ) : ℝ) * (2 * t)) / 2)) (abs_nonneg _) (by positivity)
+  linarith
+
+/-- The sizes of the coefficients, by the size of the third flattening. -/
+theorem z6_coefs_by {e : ℝ} (he : |e| ≤ 1 / 100) : (∑ l ∈ Finset.range 6, |C1 e (l + 1)| * (((l + 1 : ℕ) : ℝ) * 2) ≤ 12 / 10 * |e|) ∧
+    ∑ l ∈ Finset.range 6, |C2 e (l + 1)| * (((l + 1 : ℕ) : ℝ) * 2) ≤ 12 / 10 * |e| := by
+  have z : |(0 : ℝ)| ≤ |e| := by rw [abs_zero]; exact abs_nonneg e
+  have p (A : List Mono) (m : ℕ) (K : ℚ) (h : small m K A = true) : |ev e 0 0 A| ≤ K * |e| ^ m := x3_p_small le_rfl z he (by simp) m K A h
+  have e2 : |e| ^ 2 ≤ 1 / 100 * |e| := by rw [pow_two]; exact mul_le_mul_of_nonneg_right he (abs_nonneg e)
+  rw [sq_abs] at e2
+  have e0 := abs_nonneg e
+  constructor
+  · have a1 := p (c1 1) 1 (51 / 100) (by decide +kernel)
+    have a2 := p (c1 2) 2 (19 / 100) (by decide +kernel)
+    have a3 := p (c1 3) 2 (19 / 100) (by decide +kernel)
+    have a4 := p (c1 4) 2 (19 / 100) (by decide +kernel)
+    have a5 := p (c1 5) 2 (19 / 100) (by decide +kernel)
+    have a6 := p (c1 6) 2 (19 / 100) (by decide +kernel)
+    unfold C1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    norm_num at a1 a2 a3 a4 a5 a6 ⊢
+    linarith
+  · have a1 := p (c2L 1) 1 (51 / 100) (by decide +kernel)
+    have a2 := p (c2L 2) 2 (19 / 100) (by decide +kernel)
+    have a3 := p (c2L 3) 2 (19 / 100) (by decide +kernel)
+    have a4 := p (c2L 4) 2 (19 / 100) (by decide +kernel)
+    have a5 := p (c2L 5) 2 (19 / 100) (by decide +kernel)
+    have a6 := p (c2L 6) 2 (19 / 100) (by decide +kernel)
+    unfold C2
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    norm_num at a1 a2 a3 a4 a5 a6 ⊢
+    linarith
+
+/-- What `lengths` adds to the reduced length is small, and not negative on an oblate ellipsoid over nearly half a turn. -/
 theorem z6_lengths_reduced (g : Geodesic ℝ) {e : ℝ} (he : |e| ≤ 1 / 100) (t1 t2 d1 d2 : ℝ) (le : t1 ≤ t2) (cb : ℝ × ℝ) {c : Array ℝ}
     (hc : c.size = 7) :
-    ∃ J, |J| ≤ 45 / 1000 * (t2 - t1) ∧ (g.lengths e (t2 - t1) ⟨sin t1, cos t1, d1⟩ ⟨sin t2, cos t2, d2⟩ cb 3 c).1.m12b =
+    ∃ J, |J| ≤ 45 / 1000 * (t2 - t1) ∧ (0 ≤ e → 2 ≤ t2 - t1 → |sin (t2 - t1)| ≤ 1 / 4 → 0 ≤ J) ∧
+        (g.lengths e (t2 - t1) ⟨sin t1, cos t1, d1⟩ ⟨sin t2, cos t2, d2⟩ cb 3 c).1.m12b =
       d2 * (cos t1 * sin t2) - d1 * (sin t1 * cos t2) - cos t1 * cos t2 * J := by
   obtain ⟨-, c0, hC⟩ := z6_c1f_seven e hc
   obtain ⟨c0', hC'⟩ := z6_c2f_seven e (c := Array.replicate (Int.toNat (NC (α := ℝ))) (0.0 : ℝ)) rfl
@@ -93,7 +150,7 @@ theorem z6_lengths_reduced (g : Geodesic ℝ) {e : ℝ} (he : |e| ≤ 1 / 100) (
     show ¬ Rs.bitAnd 3 (Rs.bitOr 8 16) ≠ 0; decide
   obtain ⟨e0, e1⟩ := abs_le.mp he
   refine ⟨(a1m1f e - a2m1f e) * (t2 - t1) + ((1 + a1m1f e) * (series (C1 e) t2 - series (C1 e) t1) - (1 + a2m1f e) *
-      (series (C2 e) t2 - series (C2 e) t1)), ?_, ?_⟩
+      (series (C2 e) t2 - series (C2 e) t1)), ?_, fun pos two near => ?_, ?_⟩
   · have e2 : e ^ 2 ≤ (1 / 100) ^ 2 := by rw [← sq_abs]; gcongr
     have e4 : e ^ 4 ≤ (1 / 100) ^ 4 := by rw [← Even.pow_abs (by decide)]; gcongr
     have e6 : e ^ 6 ≤ (1 / 100) ^ 6 := by rw [← Even.pow_abs (by decide)]; gcongr
@@ -121,16 +178,48 @@ theorem z6_lengths_reduced (g : Geodesic ℝ) {e : ℝ} (he : |e| ≤ 1 / 100) (
       rw [abs_mul]; exact mul_le_mul (abs_le.mpr ⟨by linarith, by linarith⟩) b2 (abs_nonneg _) (by norm_num)
     refine ((abs_add_le _ _).trans (add_le_add x1 ((abs_sub _ _).trans (add_le_add x2 x3)))).trans ?_
     linarith
+  · have ea : |e| = e := abs_of_nonneg pos
+    have b1 := (z6_series_turn_near (z6_coefs_by he).1 t1 t2).trans (mul_le_mul_of_nonneg_left near (by positivity))
+    have b2 := (z6_series_turn_near (z6_coefs_by he).2 t1 t2).trans (mul_le_mul_of_nonneg_left near (by positivity))
+    rw [ea] at b1 b2
+    have e2 : e ^ 2 ≤ 1 / 100 * e := by rw [pow_two]; exact mul_le_mul_of_nonneg_right e1 pos
+    have e4 : 0 ≤ e ^ 4 := by positivity
+    have e4' : e ^ 4 ≤ 1 := pow_le_one₀ pos (by linarith)
+    have e6 : 0 ≤ e ^ 6 := by positivity
+    have e6' : e ^ 6 ≤ 1 := pow_le_one₀ pos (by linarith)
+    have e22 : 0 ≤ e ^ 2 := by positivity
+    have a1 : e ≤ a1m1f e ∧ a1m1f e ≤ 2 / 100 := by
+      rw [x3_r_a1m1f_eq, le_div_iff₀ (by linarith), div_le_iff₀ (by linarith)]
+      have : e ^ 6 ≤ e ^ 2 * 1 := by
+        rw [show e ^ 6 = e ^ 2 * e ^ 4 by ring]; exact mul_le_mul_of_nonneg_left e4' e22
+      have : e ^ 4 ≤ e ^ 2 * 1 := by
+        rw [show e ^ 4 = e ^ 2 * e ^ 2 by ring]; exact mul_le_mul_of_nonneg_left (by linarith) e22
+      constructor <;> linarith
+    have a2 : a2m1f e ≤ -(9 / 10 * e) ∧ -(2 / 100) ≤ a2m1f e := by
+      rw [z6_a2m1f, div_le_iff₀ (by linarith), le_div_iff₀ (by linarith)]
+      have : e ^ 6 ≤ e ^ 2 * 1 := by
+        rw [show e ^ 6 = e ^ 2 * e ^ 4 by ring]; exact mul_le_mul_of_nonneg_left e4' e22
+      have : e ^ 4 ≤ e ^ 2 * 1 := by
+        rw [show e ^ 4 = e ^ 2 * e ^ 2 by ring]; exact mul_le_mul_of_nonneg_left (by linarith) e22
+      constructor <;> linarith
+    have x1 : 38 / 10 * e ≤ (a1m1f e - a2m1f e) * (t2 - t1) := by
+      calc _ = 19 / 10 * e * 2 := by ring
+        _ ≤ _ := mul_le_mul (by linarith [a1.1, a2.1]) two (by norm_num) (by linarith [a1.1, a2.1])
+    have x2 : |(1 + a1m1f e) * (series (C1 e) t2 - series (C1 e) t1)| ≤ 102 / 100 * (12 / 10 * e * (1 / 4)) := by
+      rw [abs_mul]; exact mul_le_mul (abs_le.mpr ⟨by linarith [a1.1], by linarith [a1.2]⟩) b1 (abs_nonneg _) (by norm_num)
+    have x3 : |(1 + a2m1f e) * (series (C2 e) t2 - series (C2 e) t1)| ≤ 102 / 100 * (12 / 10 * e * (1 / 4)) := by
+      rw [abs_mul]; exact mul_le_mul (abs_le.mpr ⟨by linarith [a2.2], by linarith [a2.1]⟩) b2 (abs_nonneg _) (by norm_num)
+    linarith [(abs_le.mp x2).1, (abs_le.mp x3).2]
   · unfold Geodesic.lengths
     simp only [id_run, id_pure, id_bind, w1, w2, w3, w4, decide_true, decide_false, or_true, Bool.false_eq_true,
       ↓reduceIte, hC, hC', x3_r_series, one_lit, num_add, num_mul, num_sub, ne_eq, not_false_eq_true]
 
 /-- On a meridian, toward a place that is less than half a turn away, the reduced length is not negative. -/
-theorem z6_reduced_positive {f ep s1 c1 s2 c2 κ σ J : ℝ} (hf : |f| ≤ 1 / 100) (eps : |ep| ≤ 206 / 100 * |f|) (s10 : s1 < 0) (c10 : 0 < c1)
+theorem z6_reduced_positive {f ep s1 c1 s2 c2 κ σ J : ℝ} (hf : |f| ≤ 1 / 100) (eps : |ep| ≤ 206 / 100 * |f|) (s10 : s1 ≤ 0) (c10 : 0 < c1)
     (c20 : 0 < c2)
     (u1 : c1 ^ 2 + s1 ^ 2 = 1) (u2 : c2 ^ 2 + s2 ^ 2 = 1) (le : |s2| ≤ -s1) (hκ : κ = 1 ∨ κ = -1) (σ0 : 0 ≤ σ) (σ1 : σ ≤ π)
     (hs : sin σ = κ * c1 * s2 - s1 * c2) (hc : cos σ = κ * c1 * c2 + s1 * s2) (hJ : |J| ≤ 45 / 1000 * σ)
-    (far : κ = -1 → 1 / 5 * (c1 * c2) ≤ sin σ) :
+    (far : κ = -1 → 0 ≤ J ∨ σ ≤ 29 / 10 ∨ 1 / 5 * (c1 * c2) ≤ sin σ) :
     0 ≤ √(1 + ep * (s2 * s2)) * (κ * c1 * s2) - √(1 + ep * (s1 * s1)) * (s1 * c2) - κ * c1 * c2 * J := by
   have eps0 := abs_le.mp (eps.trans (mul_le_mul_of_nonneg_left hf (by norm_num)))
   have X0 : 0 ≤ sin σ := sin_nonneg_of_nonneg_of_le_pi σ0 σ1
@@ -177,6 +266,11 @@ theorem z6_reduced_positive {f ep s1 c1 s2 c2 κ σ J : ℝ} (hf : |f| ≤ 1 / 1
     rw [e]
     linarith [(abs_le.mp h1).1]
   have cc0 : 0 < c1 * c2 := mul_pos c10 c20
+  by_cases up : κ = -1 ∧ 0 ≤ J
+  · have := mul_nonneg cc0.le up.2
+    rw [up.1] at main ⊢
+    linarith
+  have far : κ = -1 → σ ≤ 29 / 10 ∨ 1 / 5 * (c1 * c2) ≤ sin σ := fun k => (far k).resolve_left fun q => up ⟨k, q⟩
   have small : c1 * c2 * |J| ≤ 9 / 10 * sin σ := by
     have h1 := mul_le_mul_of_nonneg_left hJ cc0.le
     rcases hκ with k | k
@@ -208,7 +302,23 @@ theorem z6_reduced_positive {f ep s1 c1 s2 c2 κ σ J : ℝ} (hf : |f| ≤ 1 / 1
         rw [hσ] at k3
         linarith
       linarith
-    · have k1 := far k
+    · rcases far k with k1 | k1
+      · have c11 : c1 * c2 ≤ 1 := by
+          have := mul_le_mul (abs_le.mp cb1).2 (abs_le.mp cb2).2 c20.le one_pos.le
+          linarith
+        have k2 : 5 / 100 * σ ≤ sin σ := by
+          rcases le_total σ (π / 2) with q | q
+          · have := mul_le_sin σ0 q
+            refine le_trans (mul_le_mul_of_nonneg_right ?_ σ0) this
+            rw [le_div_iff₀ pi_pos]; linarith [pi_lt_d2]
+          · have := mul_le_sin (x := π - σ) (by linarith) (by linarith)
+            rw [sin_pi_sub] at this
+            refine le_trans ?_ this
+            have h2 : (63 / 100 : ℝ) ≤ 2 / π := by rw [le_div_iff₀ pi_pos]; linarith [pi_lt_d2]
+            have := mul_le_mul_of_nonneg_right h2 (show 0 ≤ π - σ by linarith)
+            linarith [pi_gt_d2]
+        have k3 := mul_le_mul_of_nonneg_right c11 (abs_nonneg J)
+        linarith
       have k2 : c1 * c2 * σ ≤ c1 * c2 * (315 / 100) := mul_le_mul_of_nonneg_left (by linarith [pi_lt_d2]) cc0.le
       linarith
   have last : κ * c1 * c2 * J ≤ c1 * c2 * |J| := by

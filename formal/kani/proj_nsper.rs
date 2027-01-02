@@ -44,19 +44,43 @@ kernels_never_panic! {
     };
 }
 
+fn any_geodetic(_: crate::ellipsoid::Ellipsoid, _: f64, _: f64, _: f64) -> (f64, f64, f64) {
+    (kani::any(), kani::any(), kani::any())
+}
+
+fn any_dot(_: [f64; 3], _: [f64; 3]) -> f64 {
+    kani::any()
+}
+
+fn any_along(_: &Perspective, _: [f64; 3], _: [f64; 3], _: f64, _: f64, _: f64) -> f64 {
+    kani::any()
+}
+
+fn any_perspective() -> Perspective {
+    Perspective {
+        frame: kani::any(),
+        origin: kani::any(),
+        sin_phi0: kani::any(),
+        cos_phi0: kani::any(),
+        h: kani::any(),
+        eye_height: kani::any(),
+    }
+}
+
 kernels_never_panic! {
     #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
+    #[kani::stub(Perspective::meet, any_along)]
     #[kani::unwind(11)]
     perspective_never_panics_every_f64 => {
-        let step = Perspective {
-            frame: kani::any(),
-            origin: kani::any(),
-            sin_phi0: kani::any(),
-            cos_phi0: kani::any(),
-            h: kani::any(),
-            eye_height: kani::any(),
-        };
+        let step = any_perspective();
         let _ = step.forward(kani::any());
         let _ = step.inverse(kani::any());
+    };
+    #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
+    #[kani::stub(cartesian_to_geodetic, any_geodetic)]
+    #[kani::stub(dot, any_dot)]
+    #[kani::unwind(101)]
+    perspective_meets_the_height_every_f64 => {
+        let _ = any_perspective().meet(kani::any(), kani::any(), kani::any(), kani::any(), kani::any());
     };
 }

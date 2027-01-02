@@ -71,6 +71,135 @@ theorem list_inv {ι σ ε : Type} (l : List ι) (f : ι → σ → Except ε (F
     | .ok (.done s') => rw [hf] at h; cases h; exact .inr (hd a s _ hs hf)
     | .ok (.yield s') => rw [hf] at h; exact ih s' r (hy a s s' hs hf) h
 
+/-- `for x in l`, with an invariant that counts the elements seen. -/
+theorem walk {β σ : Type} (l : List β) (f : β → σ → Id (ForInStep σ)) (P : Nat → σ → Prop) (Q : σ → Prop)
+    (step : ∀ i (h : i < l.length) s, P i s → (∃ s', f l[i] s = .done s' ∧ Q s') ∨ (∃ s', f l[i] s = .yield s' ∧ P (i + 1) s'))
+    (last : ∀ s, P l.length s → Q s) (init : σ) (h0 : P 0 init) : Q (Id.run (forIn l init f)) := by
+  induction l generalizing init P with
+  | nil => exact last _ h0
+  | cons a l ih =>
+    rw [List.forIn_cons]
+    rcases step 0 (by simp) init h0 with ⟨s', h, hq⟩ | ⟨s', h, hp⟩
+    · simp only [List.getElem_cons_zero] at h; rw [h]; exact hq
+    · simp only [List.getElem_cons_zero] at h; rw [h]
+      exact ih (fun i s => P (i + 1) s) (fun i hi s hs => step (i + 1) (by simpa using hi) s hs)
+        (fun s hs => last s (by simpa using hs)) s' hp
+
+/-- What `meet` answers, `F` being the height read at a point of the line: the height is the one asked within `1e-7` m, or there is, within `1e-7` m
+along the line, a point on the other side of it. `G` is what is known of the points on the way. -/
+structure Met (F : ℝ → ℝ) (z len low top : ℝ) (G : ℝ → Prop) (r : ℝ) : Prop where
+  way : G r
+  near : |F r - z| < 1e-7 ∨ ∃ t, |r - t| * len < 1e-7 ∧
+    (F r ≤ z ∧ (t = top ∨ G t ∧ z < F t) ∨ z < F r ∧ G t ∧ (t = low ∨ F t ≤ z))
+
+/-- The state of the loop after `i` rounds. -/
+structure Going (F : ℝ → ℝ) (z len low top : ℝ) (G : ℝ → Prop) (i : Nat) (u o x : ℝ) : Prop where
+  gu : G u
+  hu : u = low ∨ F u ≤ z
+  ho : o = top ∨ G o ∧ z < F o
+  open' : 1 ≤ i → 1e-7 ≤ |o - u| * len
+  width : |o - u| * len * 2 ^ (i - 11) ≤ 6e19
+  within : ∃ s, 0 < s ∧ s ≤ 1 ∧ x = o + s * (u - o)
+  middle : 11 ≤ i → x = 1 / 2 * (u + o)
+
+theorem going_next {F : ℝ → ℝ} {D z len low top : ℝ} {G : ℝ → Prop} {i : Nat} {u o x u' o' : ℝ} (len0 : 0 ≤ len)
+    (mid : ∀ u o s, G u → (o = top ∨ G o) → 0 < s → s ≤ 1 → G (o + s * (u - o)))
+    (g : Going F z len low top G i u o x) (new : F x ≤ z ∧ u' = x ∧ o' = o ∨ z < F x ∧ u' = u ∧ o' = x)
+    (big : 1e-7 ≤ |o' - u'| * len) :
+    Going F z len low top G (i + 1) u' o' (if (i : Int) < 10 ∧ (D - u') * (D - o') < 0 then D else 1 / 2 * (u' + o')) := by
+  obtain ⟨gu, hu, ho, -, width, ⟨s, s0, s1, hx⟩, middle⟩ := g
+  have gx : G x := hx ▸ mid u o s gu (ho.imp id And.left) s0 s1
+  have less : |o' - u'| ≤ |o - u| ∧ (11 ≤ i → |o' - u'| = |o - u| / 2) := by
+    rcases new with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
+    · constructor
+      · rw [hx, show o' - (o' + s * (u - o')) = s * (o' - u) by ring, abs_mul, abs_of_pos s0]
+        exact mul_le_of_le_one_left (abs_nonneg _) s1
+      · intro h
+        rw [middle h, show o' - 1 / 2 * (u + o') = 1 / 2 * (o' - u) by ring, abs_mul, abs_of_pos (by norm_num)]; ring
+    · constructor
+      · rw [hx, show o + s * (u' - o) - u' = (1 - s) * (o - u') by ring, abs_mul, abs_of_nonneg (by linarith)]
+        exact mul_le_of_le_one_left (abs_nonneg _) (by linarith)
+      · intro h
+        rw [middle h, show 1 / 2 * (u' + o) - u' = 1 / 2 * (o - u') by ring, abs_mul, abs_of_pos (by norm_num)]; ring
+  refine ⟨?_, ?_, ?_, fun _ => big, ?_, ?_, ?_⟩
+  · rcases new with ⟨-, rfl, -⟩ | ⟨-, rfl, -⟩
+    exacts [gx, gu]
+  · rcases new with ⟨h, rfl, -⟩ | ⟨-, rfl, -⟩
+    exacts [.inr h, hu]
+  · rcases new with ⟨-, -, rfl⟩ | ⟨h, -, rfl⟩
+    exacts [ho, .inr ⟨gx, h⟩]
+  · rcases Nat.lt_or_ge i 11 with h | h
+    · rw [show i + 1 - 11 = 0 by omega]
+      rw [show i - 11 = 0 by omega] at width
+      exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right less.1 len0) (by positivity)).trans width
+    · rw [less.2 h, show i + 1 - 11 = (i - 11) + 1 by omega, pow_succ]
+      refine le_of_eq_of_le ?_ width
+      ring
+  · split_ifs with h
+    · obtain ⟨-, h⟩ := h
+      have ne : u' - o' ≠ 0 := by
+        intro e
+        rw [show D - u' = D - o' by linarith] at h
+        nlinarith [mul_self_nonneg (D - o')]
+      refine ⟨(D - o') / (u' - o'), ?_, ?_, by field_simp; ring⟩
+      · rcases ne.lt_or_gt with k | k
+        · exact div_pos_of_neg_of_neg (by by_contra q; nlinarith) k
+        · exact div_pos (by by_contra q; nlinarith) k
+      · rcases ne.lt_or_gt with k | k
+        · rw [div_le_one_of_neg k]; by_contra q; nlinarith
+        · rw [div_le_one k]; by_contra q; nlinarith
+    · exact ⟨1 / 2, by norm_num, by norm_num, by ring⟩
+  · intro h
+    rw [ite_eq_right (by omega)]
+
+theorem rounds (F D : ℝ → ℝ) (z len low top : ℝ) (G : ℝ → Prop) (len0 : 0 ≤ len) (far : |top - low| * len ≤ 6e19) (g0 : G low)
+    (mid : ∀ u o s, G u → (o = top ∨ G o) → 0 < s → s ≤ 1 → G (o + s * (u - o))) :
+    ∃ r, (Id.run (forIn (Rs.rangeI 0 100) ((none : Option ℝ), low, top, low) fun round s =>
+        if z < F s.2.2.2 then
+          if |F s.2.2.2 - z| < 1.0e-7 ∨ |s.2.2.2 - s.2.1| * len < 1.0e-7 then
+            (ForInStep.done (some s.2.2.2, s.2.1, s.2.2.2, s.2.2.2) : Id _)
+          else ForInStep.yield (none, s.2.1, s.2.2.2,
+            if round < 10 ∧ (D s.2.2.2 - s.2.1) * (D s.2.2.2 - s.2.2.2) < 0 then D s.2.2.2 else 1 / 2 * (s.2.1 + s.2.2.2))
+        else
+          if |F s.2.2.2 - z| < 1.0e-7 ∨ |s.2.2.1 - s.2.2.2| * len < 1.0e-7 then
+            ForInStep.done (some s.2.2.2, s.2.2.2, s.2.2.1, s.2.2.2)
+          else ForInStep.yield (none, s.2.2.2, s.2.2.1,
+            if round < 10 ∧ (D s.2.2.2 - s.2.2.2) * (D s.2.2.2 - s.2.2.1) < 0 then D s.2.2.2 else 1 / 2 * (s.2.2.2 + s.2.2.1)))).1 =
+      some r ∧ Met F z len low top G r := by
+  have h7 : (1.0e-7 : ℝ) = 1e-7 := by norm_num
+  rw [h7, ← Array.forIn_toList]
+  refine walk _ _ (fun i (s : Option ℝ × ℝ × ℝ × ℝ) => s.1 = none ∧ Going F z len low top G i s.2.1 s.2.2.1 s.2.2.2)
+    (fun s : Option ℝ × ℝ × ℝ × ℝ => ∃ r, s.1 = some r ∧ Met F z len low top G r) ?_ ?_ _ ?_
+  · rintro i hi ⟨_, u, o, x⟩ ⟨-, g⟩
+    have hi' : (Rs.rangeI 0 100).toList[i] = (i : Int) := by simp [Rs.rangeI]
+    rw [hi']
+    simp only at g ⊢
+    have gx : G x := by
+      obtain ⟨s, s0, s1, hx⟩ := g.within
+      exact hx ▸ mid u o s g.gu (g.ho.imp id And.left) s0 s1
+    by_cases h1 : z < F x
+    · rw [ite_eq_left h1]
+      by_cases h2 : |F x - z| < 1e-7 ∨ |x - u| * len < 1e-7
+      · rw [ite_eq_left h2]
+        exact .inl ⟨_, rfl, x, rfl, gx, h2.imp id fun h => ⟨u, h, .inr ⟨h1, g.gu, g.hu⟩⟩⟩
+      · rw [ite_eq_right h2]
+        exact .inr ⟨_, rfl, rfl, going_next len0 mid g (.inr ⟨h1, rfl, rfl⟩) (not_lt.mp (not_or.mp h2).2)⟩
+    · rw [ite_eq_right h1]
+      by_cases h2 : |F x - z| < 1e-7 ∨ |o - x| * len < 1e-7
+      · rw [ite_eq_left h2]
+        exact .inl ⟨_, rfl, x, rfl, gx, h2.imp id fun h => ⟨o, by rwa [abs_sub_comm], .inl ⟨not_lt.mp h1, g.ho⟩⟩⟩
+      · rw [ite_eq_right h2]
+        exact .inr ⟨_, rfl, rfl, going_next len0 mid g (.inl ⟨not_lt.mp h1, rfl, rfl⟩) (not_lt.mp (not_or.mp h2).2)⟩
+  · rintro ⟨_, u, o, x⟩ ⟨-, g⟩
+    have n : (Rs.rangeI 0 100).toList.length = 100 := by simp [Rs.rangeI]
+    rw [n] at g
+    have w := g.width
+    have b := mul_le_mul_of_nonneg_right (g.open' (by norm_num)) (by positivity : (0 : ℝ) ≤ 2 ^ (100 - 11))
+    simp only at w b
+    norm_num at w b
+    linarith
+  · exact ⟨rfl, g0, .inl rfl, .inl rfl, fun h => by omega, by simpa using far, ⟨1, one_pos, le_rfl, by ring⟩, fun h => by omega⟩
+
 end ProjModel.PaPersp
 
 namespace ProjModel.Gen.projections.nsper
@@ -173,62 +302,209 @@ theorem Perspective.pa_forward_central (p : Perspective ℝ) (hu : p.sin_phi0 ^ 
   · ring
   · linear_combination p.sin_phi0 * hk + k * (Z - Rs.idx p.origin 2) * hu
 
-/-- What the inverse answers is a place whose ellipsoidal height is the one asked to `CLOSE` = 1e-7 m, met on the line from
-the eye through the point of the plane that is asked, and that the eye sees. -/
-theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (coord out : engine.Coord ℝ)
+/-- `meet`, when what it is given is not more than `6e19` m long: the hundred rounds are enough, whatever Newton proposes. -/
+theorem Perspective.pa_meet (p : Perspective ℝ) (eye ray : Array ℝ) (z low top : ℝ) (G : ℝ → Prop)
+    (far : |top - low| * √(dot ray ray) ≤ 6e19) (g0 : G low)
+    (mid : ∀ u o s, G u → (o = top ∨ G o) → 0 < s → s ≤ 1 → G (o + s * (u - o))) :
+    Met (fun t => (engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point eye ray t) 0) (Rs.idx (point eye ray t) 1)
+      (Rs.idx (point eye ray t) 2)).2.2) z √(dot ray ray) low top G (p.meet eye ray z low top) := by
+  obtain ⟨r, h, m⟩ := rounds (fun t => (engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point eye ray t) 0) (Rs.idx (point eye ray t) 1)
+      (Rs.idx (point eye ray t) 2)).2.2)
+    (fun t => t - ((engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point eye ray t) 0) (Rs.idx (point eye ray t) 1)
+      (Rs.idx (point eye ray t) 2)).2.2 - z) / dot (vertical (engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point eye ray t) 0)
+        (Rs.idx (point eye ray t) 1) (Rs.idx (point eye ray t) 2)).1 (engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point eye ray t) 0)
+        (Rs.idx (point eye ray t) 1) (Rs.idx (point eye ray t) 2)).2.1) ray) z √(dot ray ray) low top G (sqrt_nonneg _) far g0 mid
+  have e : p.meet eye ray z low top = r := by
+    unfold Perspective.meet
+    have b : ∀ {β γ : Type} (x : Id β) (k : β → Id γ), (x >>= k) = k (Id.run x) := fun _ _ => rfl
+    have q : ∀ {β : Type} (a : β), (pure a : Id β) = a := fun _ => rfl
+    have q' : ∀ {β : Type} (a : Id β), Id.run a = a := fun _ => rfl
+    simp only [b, q]
+    pa_per
+    simp only [q'] at h ⊢
+    clear m far g0 mid
+    split
+    · rename_i v hv
+      refine Option.some.inj (hv.symm.trans (Eq.trans ?_ h))
+      congr!
+    · rename_i hv
+      refine absurd (hv.symm.trans (Eq.trans ?_ h)) (by simp)
+      congr!
+  rw [e]
+  exact m
+/-- The product `u v` scaled by the half-axes `A`, `A`, `B`. -/
+noncomputable def scaled (A B : ℝ) (u v : Array ℝ) : ℝ := (Rs.idx u 0 * Rs.idx v 0 + Rs.idx u 1 * Rs.idx v 1) / A ^ 2 +
+    Rs.idx u 2 * Rs.idx v 2 / B ^ 2
+
+/-- The line of sight of a point of the map, from the eye to the plane tangent at the origin. -/
+noncomputable def Perspective.ray (p : Perspective ℝ) (coord : engine.Coord ℝ) : Array ℝ :=
+  let plane := Perspective.geocentric p #[p.frame.to_meter * coord.x - p.frame.x0, p.frame.to_meter * coord.y - p.frame.y0, 0]
+  #[Rs.idx plane 0 - Rs.idx p.viewpoint 0, Rs.idx plane 1 - Rs.idx p.viewpoint 1, Rs.idx plane 2 - Rs.idx p.viewpoint 2]
+
+/-- What the line of the eye `eye` and the ray `ray` has under the root, for the surface of half-axes `A`, `A`, `B`. -/
+noncomputable def root (A B : ℝ) (eye ray : Array ℝ) : ℝ := scaled A B eye ray * scaled A B eye ray - scaled A B ray ray * (scaled A B eye eye - 1)
+
+/-- Where `meet` starts: on the surface of half-axes `a + z`, `b + z`. -/
+noncomputable def Perspective.low (p : Perspective ℝ) (ray : Array ℝ) (z : ℝ) : ℝ :=
+  let A := p.frame.earth.a + z
+  let B := Gen.ellipsoid.Ellipsoid.b p.frame.earth + z
+  if z < p.eye_height then (-scaled A B p.viewpoint ray - √(root A B p.viewpoint ray)) / scaled A B ray ray
+  else (-scaled A B p.viewpoint ray + √(root A B p.viewpoint ray)) / scaled A B ray ray
+
+/-- The other end that is given to `meet`: the eye, or a point out of the surface. -/
+noncomputable def Perspective.top (p : Perspective ℝ) (ray : Array ℝ) (z : ℝ) : ℝ :=
+  if z < p.eye_height then 0 else (√(dot p.viewpoint p.viewpoint) + (p.frame.earth.a + z)) / √(dot ray ray)
+
+/-- What the inverse does, step by step: it answers exactly when the line meets the surface of half-axes `a + z`, `b + z`, and when the eye sees the
+point found by `meet`. -/
+theorem Perspective.pa_inverse_iff (p : Perspective ℝ) (coord out : engine.Coord ℝ) :
+    let z := p.frame.vto_meter * coord.z - p.frame.z0
+    let ray := p.ray coord
+    let spot := point p.viewpoint ray (p.meet p.viewpoint ray z (p.low ray z) (p.top ray z))
+    let g := engine.cartesian_to_geodetic p.frame.earth (Rs.idx spot 0) (Rs.idx spot 1) (Rs.idx spot 2)
+    p.inverse coord = .ok out ↔ 0 ≤ root (p.frame.earth.a + z) (Gen.ellipsoid.Ellipsoid.b p.frame.earth + z) p.viewpoint ray ∧
+      p.sees spot (vertical g.1 g.2.1) = true ∧
+      out = ⟨(engine.finish_angular p.frame g.1 g.2.1).1, (engine.finish_angular p.frame g.1 g.2.1).2, z, coord.t⟩ := by
+  intro z ray spot g
+  have s (A B : ℝ) (u v : Array ℝ) : Rs.idx u 0 * (1 / A) * (Rs.idx v 0 * (1 / A)) + Rs.idx u 1 * (1 / A) * (Rs.idx v 1 * (1 / A)) +
+      Rs.idx u 2 * (1 / B) * (Rs.idx v 2 * (1 / B)) = scaled A B u v := by unfold scaled; ring
+  have hr : ray = p.ray coord := rfl
+  unfold Perspective.ray at hr
+  simp only at hr
+  unfold Perspective.inverse
+  pa_per
+  rw [← hr]
+  simp only [spot, g, Perspective.low, Perspective.top, root, dot, idx0, idx1, idx2, s, Gen.ellipsoid.Ellipsoid.a', apply_ite Prod.fst,
+      apply_ite Prod.snd]
+  clear_value ray
+  have key : ∀ (R : Prop) [Decidable R] (S : Bool) (X : engine.Coord ℝ), ((if ¬ R then Except.error engine.TransformError.OutsideDomain else
+      if ¬ S = true then Except.error engine.TransformError.OutsideDomain else Except.ok X) = Except.ok out) ↔ R ∧ S = true ∧ out = X := by
+    intro R _ S X
+    by_cases h1 : R <;> by_cases h2 : S = true <;> simp [h1, h2, eq_comm]
+  exact key _ _ _
+
+theorem scaled_point (A B : ℝ) (eye ray : Array ℝ) (t : ℝ) : scaled A B (point eye ray t) (point eye ray t) =
+    scaled A B ray ray * t ^ 2 + 2 * scaled A B eye ray * t + scaled A B eye eye := by
+  unfold scaled point
+  simp only [idx0, idx1, idx2]
+  pa_per
+  ring
+
+/-- The line of sight of a point of the map goes down by `h` from the eye to the plane tangent at the origin. -/
+theorem Perspective.pa_ray_down (p : Perspective ℝ) (hu : p.sin_phi0 ^ 2 + p.cos_phi0 ^ 2 = 1) (coord : engine.Coord ℝ) :
+    p.cos_phi0 * Rs.idx (p.ray coord) 0 + p.sin_phi0 * Rs.idx (p.ray coord) 2 = -p.h := by
+  unfold Perspective.ray Perspective.viewpoint Perspective.geocentric
+  simp only [Id.run, idx0, idx1, idx2]
+  pa_per
+  simp only [idx0, idx1, idx2]
+  linear_combination (-p.h) * hu
+
+theorem Perspective.pa_ray_pos (p : Perspective ℝ) (hu : p.sin_phi0 ^ 2 + p.cos_phi0 ^ 2 = 1) (hh : 0 < p.h) (coord : engine.Coord ℝ) {A B : ℝ}
+    (hA : 0 < A) (hB : 0 < B) : 0 < scaled A B (p.ray coord) (p.ray coord) := by
+  have d := p.pa_ray_down hu coord
+  unfold scaled
+  generalize Rs.idx (p.ray coord) 0 = x at *
+  generalize Rs.idx (p.ray coord) 1 = y at *
+  generalize Rs.idx (p.ray coord) 2 = w at *
+  have y0 := mul_self_nonneg y
+  rcases eq_or_ne x 0 with hx | hx
+  · have hw : w ≠ 0 := by rintro rfl; rw [hx] at d; linarith
+    exact add_pos_of_nonneg_of_pos (div_nonneg (add_nonneg (mul_self_nonneg x) y0) (sq_nonneg A)) (div_pos (mul_self_pos.mpr hw) (pow_pos hB 2))
+  · exact add_pos_of_pos_of_nonneg (div_pos (add_pos_of_pos_of_nonneg (mul_self_pos.mpr hx) y0) (pow_pos hA 2))
+      (div_nonneg (mul_self_nonneg w) (sq_nonneg B))
+
+/-- `meet` starts on the surface of half-axes `a + z`, `b + z`. -/
+theorem Perspective.pa_low_on (p : Perspective ℝ) (ray : Array ℝ) (z : ℝ)
+    (pos : 0 < scaled (p.frame.earth.a + z) (p.frame.earth.b + z) ray ray)
+    (real : 0 ≤ root (p.frame.earth.a + z) (p.frame.earth.b + z) p.viewpoint ray) :
+    scaled (p.frame.earth.a + z) (p.frame.earth.b + z) (point p.viewpoint ray (p.low ray z)) (point p.viewpoint ray (p.low ray z)) = 1 := by
+  rw [scaled_point]
+  have r := mul_self_sqrt real
+  unfold Perspective.low
+  unfold root at r ⊢
+  generalize p.frame.earth.a + z = A at *
+  generalize p.frame.earth.b + z = B at *
+  simp only
+  generalize √_ = w at *
+  generalize scaled A B ray ray = m at *
+  split_ifs <;> · field_simp; linear_combination r
+
+/-- The way given to `meet` is not long. -/
+theorem Perspective.pa_way (p : Perspective ℝ) (ray : Array ℝ) (z : ℝ) (hA : 0 < p.frame.earth.a + z) (hB : 0 < p.frame.earth.b + z)
+    (pos : 0 < scaled (p.frame.earth.a + z) (p.frame.earth.b + z) ray ray)
+    (real : 0 ≤ root (p.frame.earth.a + z) (p.frame.earth.b + z) p.viewpoint ray) :
+    |p.top ray z - p.low ray z| * √(dot ray ray) ≤
+      3 * √(dot p.viewpoint p.viewpoint) + 3 * (p.frame.earth.a + z) + 2 * (p.frame.earth.b + z) := by
+  have on := p.pa_low_on ray z pos real
+  have top : |p.top ray z| * √(dot ray ray) ≤ √(dot p.viewpoint p.viewpoint) + (p.frame.earth.a + z) := by
+    unfold Perspective.top
+    have n := sqrt_nonneg (dot p.viewpoint p.viewpoint)
+    split_ifs
+    · rw [abs_zero, zero_mul]; linarith
+    · rw [abs_of_nonneg (div_nonneg (by linarith) (sqrt_nonneg _))]
+      rcases (sqrt_nonneg (dot ray ray)).eq_or_lt with h | h
+      · rw [← h, mul_zero]; linarith
+      · rw [div_mul_cancel₀ _ h.ne']
+  have low : |p.low ray z| * √(dot ray ray) ≤
+      2 * (√(dot p.viewpoint p.viewpoint) + (p.frame.earth.a + z) + (p.frame.earth.b + z)) := by
+    generalize p.low ray z = t at *
+    generalize p.frame.earth.a + z = A at *
+    generalize p.frame.earth.b + z = B at *
+    obtain ⟨T, hT⟩ : ∃ T, T = √(dot p.viewpoint p.viewpoint) := ⟨_, rfl⟩
+    have T0 : 0 ≤ T := hT ▸ sqrt_nonneg _
+    have pd : ∀ v : Array ℝ, 0 ≤ dot v v := fun v => by
+      unfold dot
+      pa_per
+      nlinarith [mul_self_nonneg (Rs.idx v 0), mul_self_nonneg (Rs.idx v 1), mul_self_nonneg (Rs.idx v 2)]
+    have T2 : T ^ 2 = dot p.viewpoint p.viewpoint := by rw [hT, sq_sqrt (pd _)]
+    rw [← hT]
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    rw [mul_pow, sq_abs, sq_sqrt (pd _)]
+    unfold scaled at on
+    unfold dot at T2 ⊢
+    have h0 : Rs.idx (point p.viewpoint ray t) 0 = Rs.idx p.viewpoint 0 + t * Rs.idx ray 0 := rfl
+    have h1 : Rs.idx (point p.viewpoint ray t) 1 = Rs.idx p.viewpoint 1 + t * Rs.idx ray 1 := rfl
+    have h2 : Rs.idx (point p.viewpoint ray t) 2 = Rs.idx p.viewpoint 2 + t * Rs.idx ray 2 := rfl
+    rw [h0, h1, h2] at on
+    clear h0 h1 h2
+    pa_per at T2 ⊢
+    generalize Rs.idx p.viewpoint 0 = e0 at *
+    generalize Rs.idx p.viewpoint 1 = e1 at *
+    generalize Rs.idx p.viewpoint 2 = e2 at *
+    generalize Rs.idx ray 0 = r0 at *
+    generalize Rs.idx ray 1 = r1 at *
+    generalize Rs.idx ray 2 = r2 at *
+    have A2 : (e0 + t * r0) * (e0 + t * r0) + (e1 + t * r1) * (e1 + t * r1) ≤ A ^ 2 := by
+      have : 0 ≤ (e2 + t * r2) * (e2 + t * r2) / B ^ 2 := div_nonneg (mul_self_nonneg _) (sq_nonneg _)
+      exact (div_le_one (pow_pos hA 2)).mp (by linarith)
+    have B2 : (e2 + t * r2) * (e2 + t * r2) ≤ B ^ 2 := by
+      have : 0 ≤ ((e0 + t * r0) * (e0 + t * r0) + (e1 + t * r1) * (e1 + t * r1)) / A ^ 2 :=
+        div_nonneg (add_nonneg (mul_self_nonneg _) (mul_self_nonneg _)) (sq_nonneg _)
+      exact (div_le_one (pow_pos hB 2)).mp (by linarith)
+    have s : t ^ 2 * (r0 * r0 + r1 * r1 + r2 * r2) ≤ 2 * (A ^ 2 + B ^ 2) + 2 * T ^ 2 := by
+      nlinarith [sq_nonneg (2 * e0 + t * r0), sq_nonneg (2 * e1 + t * r1), sq_nonneg (2 * e2 + t * r2)]
+    nlinarith [mul_nonneg T0 hA.le, mul_nonneg T0 hB.le, mul_pos hA hB, sq_nonneg T, sq_nonneg A, sq_nonneg B]
+  have tri := mul_le_mul_of_nonneg_right (abs_sub (p.top ray z) (p.low ray z)) (sqrt_nonneg (dot ray ray))
+  linarith
+
+/-- What the inverse answers is the place, read by `cartesian_to_geodetic`, of a point of the line from the eye through the point of the plane that is
+asked. The eye sees it. Its height is the one asked to `1e-7` m, or `Met` gives a point within `1e-7` m of it, along the line, on the other side of
+the height asked: that point is one whose height is read too, or one of the two ends given to `meet`. The conditions say that the height is not under
+the centre of the ellipsoid, and that the eye is at most some `5e18` m away. -/
+theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (hu : p.sin_phi0 ^ 2 + p.cos_phi0 ^ 2 = 1) (hh : 0 < p.h) (coord out : engine.Coord ℝ)
     (ok : Perspective.inverse p coord = .ok out) :
     let height := p.frame.vto_meter * coord.z - p.frame.z0
-    let eye := p.viewpoint
-    let plane := Perspective.geocentric p #[p.frame.to_meter * coord.x - p.frame.x0, p.frame.to_meter * coord.y - p.frame.y0, 0]
-    ∃ along lam phi found, engine.cartesian_to_geodetic p.frame.earth
-        (Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0)) (Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1))
-        (Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)) = (lam, phi, found) ∧
-      |found - height| < 1e-7 ∧ (out.x, out.y) = engine.finish_angular p.frame lam phi ∧ out.z = height ∧
-        Perspective.sees p #[Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0), Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1),
-          Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)] (vertical lam phi) = true ∧
-        out.t = coord.t := by
-  intro height eye plane
-  have h7 : (1e-7 : ℝ) = 1.0e-7 := by norm_num
-  unfold Perspective.inverse at ok
-  pa_per at ok
-  simp only [idx0, idx1, idx2] at ok
-  replace ok := ite_error ok
-  split at ok
-  · cases ok
-  rename_i r hr
-  rw [← Array.forIn_toList] at hr
-  have := list_inv _ _ (fun s => s.1 = none) (fun s => ∃ v, s.1 = some v ∧
-    ∃ along lam phi found, engine.cartesian_to_geodetic p.frame.earth
-        (Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0)) (Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1))
-        (Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)) = (lam, phi, found) ∧
-      |found - height| < 1e-7 ∧ (v.x, v.y) = engine.finish_angular p.frame lam phi ∧ v.z = height ∧
-        Perspective.sees p #[Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0), Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1),
-          Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)] (vertical lam phi) = true ∧
-        v.t = coord.t) ?_ ?_ _ _ rfl hr
-  · clear hr
-    obtain ⟨r1, r2⟩ := r
-    rcases this with h | ⟨v, h, hv⟩
-    · simp only at h
-      subst h
-      cases ok
-    · simp only at h
-      subst h
-      simp only [Except.ok.injEq] at ok
-      exact ok ▸ hv
-  · clear hr
-    intro _ s s' hs hf
-    rcases ite_or hf with ⟨-, hf⟩ | ⟨-, hf⟩
-    · rcases ite_or hf with ⟨-, hf⟩ | ⟨-, hf⟩ <;> cases hf
-    · simp only [Except.ok.injEq, ForInStep.yield.injEq] at hf
-      exact hf ▸ rfl
-  · clear hr
-    intro _ s s' hs hf
-    rcases ite_or hf with ⟨hc, hf⟩ | ⟨-, hf⟩
-    · rcases ite_or hf with ⟨-, hf⟩ | ⟨seen, hf⟩
-      · cases hf
-      simp only [Except.ok.injEq, ForInStep.done.injEq] at hf
-      subst hf
-      exact ⟨_, rfl, s.2, _, _, _, rfl, by rw [h7]; exact hc, rfl, rfl, not_not.mp seen, rfl⟩
-    · cases hf
+    0 < p.frame.earth.a + height → 0 < p.frame.earth.b + height →
+    3 * √(dot p.viewpoint p.viewpoint) + 3 * (p.frame.earth.a + height) + 2 * (p.frame.earth.b + height) ≤ 6e19 →
+    let read := fun t => engine.cartesian_to_geodetic p.frame.earth (Rs.idx (point p.viewpoint (p.ray coord) t) 0)
+      (Rs.idx (point p.viewpoint (p.ray coord) t) 1) (Rs.idx (point p.viewpoint (p.ray coord) t) 2)
+    ∃ along, Met (fun t => (read t).2.2) height √(dot (p.ray coord) (p.ray coord)) (p.low (p.ray coord) height) (p.top (p.ray coord) height)
+        (fun _ => True) along ∧
+      (out.x, out.y) = engine.finish_angular p.frame (read along).1 (read along).2.1 ∧ out.z = height ∧ out.t = coord.t ∧
+      p.sees (point p.viewpoint (p.ray coord) along) (vertical (read along).1 (read along).2.1) = true := by
+  intro height hA hB far read
+  obtain ⟨real, seen, rfl⟩ := (p.pa_inverse_iff coord out).mp ok
+  have way := p.pa_way (p.ray coord) height hA hB (p.pa_ray_pos hu hh coord hA hB) real
+  exact ⟨_, p.pa_meet _ _ height _ _ (fun _ => True) (way.trans far) trivial (fun _ _ _ _ _ _ _ => trivial), rfl, rfl, rfl, seen⟩
 
 end ProjModel.Gen.projections.nsper
