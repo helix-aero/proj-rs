@@ -41,8 +41,8 @@ lose its result to a failed selection.
 | `isApprox_` (`hasBallparkTransformation`) | `approx` (name starts with `Ballpark `) |
 | `hasBallparkVertical_`, `isNullTransformation_` | `ballpark_vertical`, `is_null_transformation` |
 | `hasXYZGridshift_` | `xyz_gridshift` |
-| `is_ETRS89_XXX_to_ETRS89_YYY_`, `uses_ETRF2000_`, `uses_ETRS89_to_ETRS89_XXX_generic_` | `etrs_pair`, `uses_etrf2000`, `uses_etrs89_generic` |
-| `SortFunction::compare` | `precedes` (same branch order, including the `NTF (Paris)` and ballpark-offset name rules) |
+| `is_ETRS89_XXX_to_ETRS89_YYY_`, `uses_ETRF2000_`, `uses_ETRS89_to_ETRS89_XXX_generic_` | `etrs_pair`, `uses_etrf2000`, `uses_etrs89_generic`, read by `crosses_etrs89_ensemble` |
+| `SortFunction::compare` | `precedes` (same order of criteria; each one ranks an operation alone, see Deliberate differences) |
 | `std::sort` | `sort`, an insertion sort on `precedes` |
 | `getExtent(op)` | `operation_extent` (now `pub(crate)` in `factory.rs`) |
 | `crs_to_crs` target axis order | `lat_or_northing_first`, from the first axis direction of the target CRS |
@@ -64,10 +64,11 @@ lose its result to a failed selection.
   `gridsKnown` test is approximated by `grid_is_known`.
 - **Ballpark** is detected by name prefix, because the port does not store
   PROJ's `hasBallparkTransformation_` flag.
-- **Ties** keep the registry order, where PROJ's `std::sort` leaves them
-  unspecified. `precedes` is not guaranteed to be a strict weak order (the
-  ballpark-offset rule can disagree with the name-length rule), and `sort_by`
-  may panic on such a comparator, so the sort is an insertion sort.
+- **A strict weak order.** Three rules of `SortFunction` read the two operations together (the ETRF2000 hub, the similarity of the names of
+  a ballpark offset, the `NTF (Paris) to NTF (1)`/`(2)` pair), and three candidates can then form a circle. In `precedes` each
+  criterion ranks one operation alone: `crosses_etrs89_ensemble`, `proj_step_count`, `is_unlike_ballpark`, `is_second_ntf_choice`.
+  `precedes_trans` and `sort_any_order` (`formal/lean`) prove that there is no circle and that the order of the candidates in the
+  registry does not change the answer, but for two operations with the same name and the same ranks.
 
 ## Open differences
 
@@ -77,10 +78,6 @@ through a third CRS nor the step of the datum ensembles. No pair is known where 
 
 ## Preserved quirks
 
-- The ETRF2000 hub rule in `SortFunction` tests `!uses_ETRF2000` twice, as
-  PROJ does; the first clause is therefore never true, and the port leaves it out. The port once
-  had the clause PROJ meant to write: ETRS89-ALB [KRGJSH 2014] to ETRS89-ALB [2008] then took the
-  ETRF2000 hub (`tests/etrs89_pairs.rs`).
 - Two areas that only touch have an intersection one ULP wide (`GeographicBoundingBox::create`), not
   an empty one: `hasTooSmallAreas` then looks for more pivots (Hungary to Czechia).
 - A `Conversion` candidate is the deriving conversion, exported by

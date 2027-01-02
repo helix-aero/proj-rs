@@ -133,8 +133,15 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - Deux emprises qui se touchent sur l'antiméridien et s'écrivent `170..-180` et `180..-170` : PROJ dit qu'elles se croisent, avec une
   partie commune sans largeur. Écrites `170..180` et `-180..-170`, il dit non. proj-rs dit non dans les deux cas.
 - `EPSG:7421` vers `IGNF:ED50G.IGN69` : des opérations ont dans leur nom à la fois `NTF (Paris) to NTF (1)` et `(2)`, et `SortFunction`
-  place alors chacune avant l'autre. `std::sort` n'admet pas une telle comparaison (comportement indéfini). proj-rs ne départage que si
-  un seul des deux noms l'emporte.
+  place alors chacune avant l'autre. `std::sort` n'admet pas une telle comparaison (comportement indéfini).
+- **L'ordre des opérations candidates** (`SortFunction`) n'en est pas un : trois critères regardent les deux opérations à la fois, et
+  trois candidats peuvent former un cercle (A avant B, B avant C, C avant A). La première opération, celle que `cs2cs` applique, dépend
+  alors de l'ordre où la base les rend et de l'algorithme de tri de libstdc++. Dans proj-rs, chaque critère donne un rang à une
+  opération seule : le passage par l'ensemble ETRS89 plutôt que par ETRF2000, le nombre d'étapes, le nom d'une transformation approchée
+  entre deux systèmes sans rapport, la variante `NTF (Paris) to NTF (2)`. L'ordre est transitif et ne dépend plus de l'ordre d'arrivée
+  (théorèmes `precedes_trans` et `sort_any_order`). La première opération change pour 4 paires de réalisations nationales d'ETRS89 sur
+  1 200, dont `EPSG:11047` vers `EPSG:11053`, qui passe par ETRF2000 comme le demande la note 373-07-7 de l'IOGP ; pour aucune des 200
+  paires géographiques et des 100 paires projetées essayées.
 - `gie` rend le nombre d'échecs comme code de sortie, dont le système garde huit bits : 256 échecs donnent 0, le code du succès.
   proj-rs rend 255 au plus.
 - Grille distante dont la première réponse est coupée : PROJ garde ce début comme premier bloc du fichier, en mémoire et dans
@@ -151,9 +158,6 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 
 - **La carte se replie** loin du domaine de `gs48`, `alsk`, `gs50`, `lee_os`, `mil_os`, `imw_p`, `omerc`, `somerc` et `krovak` : deux
   points de la Terre ont la même image. L'inverse en rend un. Ce n'est pas un défaut du calcul.
-- **L'ordre des opérations candidates** (`SortFunction`) n'est pas un ordre : trois candidats peuvent former un cercle, et le résultat
-  dépend de l'algorithme de tri de libstdc++, que proj-rs reproduit. Le changer change l'opération choisie pour des paires courantes :
-  c'est un lot à part.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
   du domaine de la projection.
 - `nsper +ellipsoidal` d'un point en hauteur : deux points de même hauteur, l'un avant l'horizon, l'autre après, peuvent être sur la même

@@ -1027,7 +1027,9 @@ pub(crate) fn lat_or_northing_first(target: &Crs) -> bool {
         .is_some_and(|axis| matches!(axis.direction.as_str(), "north" | "south"))
 }
 
-/// `SortFunction::compare` with `a` and `b` in that order: true when `a` goes first.
+/// Whether `a` goes before `b`: the criteria of `SortFunction::compare`, in its order. Each one
+/// ranks an operation by itself, so this is a strict weak order. In PROJ 9.9.1 three of them look at
+/// the two operations together, and three candidates can form a circle.
 fn precedes(a: &Characteristics, b: &Characteristics) -> bool {
     if a.exportable != b.exportable {
         return a.exportable;
@@ -1075,58 +1077,50 @@ fn precedes(a: &Characteristics, b: &Characteristics) -> bool {
     if a.xyz_gridshift != b.xyz_gridshift {
         return a.xyz_gridshift;
     }
-    if a.etrs_pair && b.etrs_pair {
-        // `SortFunction` has the mirror test too, on a condition that is never true.
-        if a.uses_etrs89_generic && !a.uses_etrf2000 && b.uses_etrf2000 && !b.uses_etrs89_generic {
-            return false;
-        }
+    if crosses_etrs89_ensemble(a) != crosses_etrs89_ensemble(b) {
+        return crosses_etrs89_ensemble(b);
     }
     if a.step_count != b.step_count {
         return a.step_count < b.step_count;
     }
-    if a.proj_step_count != 0 && b.proj_step_count != 0 && a.proj_step_count != b.proj_step_count {
+    if a.proj_step_count != b.proj_step_count {
         return a.proj_step_count < b.proj_step_count;
     }
-    if let Some(order) = ballpark_similarity(&a.name, &b.name) {
-        return order;
+    let (a_unlike, b_unlike) = (is_unlike_ballpark(&a.name), is_unlike_ballpark(&b.name));
+    if a_unlike != b_unlike {
+        return b_unlike;
     }
     if a.name.len() != b.name.len() {
         return a.name.len() < b.name.len();
     }
-    if let Some(order) = ntf_preference(&a.name, &b.name) {
-        return order;
+    let (a_second, b_second) = (is_second_ntf_choice(&a.name), is_second_ntf_choice(&b.name));
+    if a_second != b_second {
+        return b_second;
     }
     a.name > b.name
 }
 
-/// Ballpark offsets whose from and to CRS are alike go first.
-fn ballpark_similarity(a: &str, b: &str) -> Option<bool> {
-    let from_of = |name: &str| {
-        let start = name.find(BALLPARK_GEOGRAPHIC_OFFSET)? + BALLPARK_GEOGRAPHIC_OFFSET.len();
-        let rest = name[start..].strip_prefix(" from ")?;
-        // verus-mirror:start select_ballpark_names
-        let split = rest.find(" to ")?;
-        let (from, after) = rest.split_at(split);
-        let after = &after[" to ".len()..];
-        // verus-mirror:end select_ballpark_names
-        let to = match after.find(" + ") {
-            Some(end) => &after[..end],
-            None => after,
-        };
-        Some((from.to_owned(), to.to_owned()))
-    };
-    let (from_a, to_a) = from_of(a)?;
-    let (from_b, to_b) = from_of(b)?;
-    let similar_a = from_a.starts_with(&to_a) || to_a.starts_with(&from_a);
-    let similar_b = from_b.starts_with(&to_b) || to_b.starts_with(&from_b);
-    match (similar_a, similar_b) {
-        (true, false) => Some(true),
-        (false, true) => Some(false),
-        _ => None,
-    }
+/// Between two national realizations of ETRS89, a way that takes both for the ETRS89 ensemble. IOGP
+/// 373-07-7 recommends the ETRF2000 hub over it.
+fn crosses_etrs89_ensemble(operation: &Characteristics) -> bool {
+    operation.etrs_pair && operation.uses_etrs89_generic && !operation.uses_etrf2000
 }
 
-fn ntf_preference(a: &str, b: &str) -> Option<bool> {
+/// The two CRS of the ballpark offset that `name` holds.
+fn ballpark_ends(name: &str) -> Option<(&str, &str)> {
+    let (_, offset) = name.split_once(BALLPARK_GEOGRAPHIC_OFFSET)?;
+    let (from, after) = offset.strip_prefix(" from ")?.split_once(" to ")?;
+    let to = after.split_once(" + ").map_or(after, |(to, _)| to);
+    Some((from, to))
+}
+
+/// A ballpark offset between two CRS of which neither name starts with the other.
+fn is_unlike_ballpark(name: &str) -> bool {
+    ballpark_ends(name).is_some_and(|(from, to)| !from.starts_with(to) && !to.starts_with(from))
+}
+
+/// The variant (2) of an NTF (Paris) transformation: the EPSG remarks prefer the variant (1).
+fn is_second_ntf_choice(name: &str) -> bool {
     const PAIRS: [(&str, &str); 2] = [
         ("NTF (Paris) to NTF (1)", "NTF (Paris) to NTF (2)"),
         (
@@ -1134,14 +1128,8 @@ fn ntf_preference(a: &str, b: &str) -> Option<bool> {
             "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)",
         ),
     ];
-    for (first, second) in PAIRS {
-        let a_first = a.contains(first) && b.contains(second);
-        let b_first = a.contains(second) && b.contains(first);
-        if a_first != b_first {
-            return Some(a_first);
-        }
-    }
-    None
+    let holds = |(first, second): (&str, &str)| name.contains(second) && !name.contains(first);
+    PAIRS.into_iter().any(holds)
 }
 
 /// `operations` in `SortFunction` order, as `createOperations` returns them.

@@ -37,7 +37,6 @@ src/geodesic.rs	sin_series	ProjModel.Gen.geodesic.sin_series_eq	the Clenshaw sum
 src/geodesic.rs	cos_series	ProjModel.Gen.geodesic.cos_series_eq	the Clenshaw sum is sum c_i cos((2i + 1) t), i = 0..n-1
 src/geodesic.rs	astroid	ProjModel.Gen.geodesic.astroid_spec	solves k^4 + 2k^3 - (x^2 + y^2 - 1)k^2 - 2y^2 k - y^2 = 0, and gives the positive root
 src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_asymm	two candidate operations are never each before the other, whatever their names: no scan of the sort leaves its range
-src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_circle	NOT an order: three operations are each before the next one in a circle
 src/iso19111/pipeline.rs	unitconvert_rewrite, unitconvert_merge	ProjModel.Gen.iso19111.pipeline.unitconvert_rewrite_sound	cancelling or merging two unitconvert steps does not change what the pipeline does to a point
 src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.Pipeline.inverse_inverse	inverse(inverse(p)) = p when no push or pop step is written with +inv
 src/network_chunks.rs	ChunkCache::trim	ProjModel.Gen.network_chunks.ChunkCache.trim_spec	at most CACHE_MAX_BYTES in memory
@@ -92,7 +91,6 @@ src/projections/models/defmodel.rs	TimeFunction::evaluate_at	ProjModel.Gen.proje
 src/projections/models/defmodel.rs	bbox_check	ProjModel.Gen.projections.models.defmodel.bbox_check_spec	in the envelope up to eps, moved by less than the margin
 src/projections/ob_tran.rs	ObTran::rotate, ObTran::rotate_transverse	ProjModel.Gen.projections.ob_tran.ObTran.rotate_round_trip	the two rotations undo each other, away from the poles
 src/projections/ob_tran.rs	ObTran::forward, ObTran::inverse	ProjModel.Gen.projections.ob_tran.ObTran.round_trip	inverse(forward(p)) = p with any projection whose inverse is exact
-src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_not_transitive	NOT transitive around ETRF2000, with no name in play: a before c before b, a and b a tie
 src/iso19111/model.rs	BoundingBox::contains	ProjModel.Gen.iso19111.model.BoundingBox.contains_iff	contains if and only if every point of the other box is in this one, antimeridian included
 src/iso19111/model.rs	BoundingBox::contains	ProjModel.Gen.iso19111.model.BoundingBox.contains_trans	the inclusion of boxes is transitive
 src/iso19111/model.rs	BoundingBox::pseudo_area	ProjModel.Gen.iso19111.model.BoundingBox.pseudo_area_mono	never negative, and smaller for a box in another one
@@ -131,3 +129,7 @@ src/iso19111/alternatives.rs	Alternatives::suggest	ProjModel.Gen.iso19111.altern
 src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_filter	candidates that do not cover the point do not count
 src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_spec	the choice is a candidate, covers the point, was not excluded, can be built when that is asked
 src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_normal	when it answers, no longitude in degrees has to come back in [-180, 180]
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_before	the order is a list of criteria, each one a rank of an operation alone, in this order: text, ballpark, vertical ballpark, null, grids at hand, grids known, accuracy known, grids when it is not, area, accuracy, no grids when it is known, xyz grid, not through the ETRS89 ensemble, steps, PROJ steps, ballpark between alike CRSs, length of the name, first NTF variant, name
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_ranks	a strict weak order: never both ways, and not before is transitive (PROJ 9.9.1 allows circles of three)
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_trans	no circle: a before b before c gives a before c
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_tie	two operations of which neither goes first have the same name, numbers of steps, positive area, known accuracy and flags

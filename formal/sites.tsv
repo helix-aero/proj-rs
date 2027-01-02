@@ -371,7 +371,6 @@ src/iso19111/projstring.rs	iso19111::projstring::quote_title	2	2	0	0	0
 src/iso19111/projstring.rs	iso19111::projstring::swap_order	1	0	0	0	0
 src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::store_rows_written	0	0	4	0	0
 src/iso19111/search_cache.rs	iso19111::search_cache::size_of_rows	0	0	1	0	0
-src/iso19111/select.rs	iso19111::select::ballpark_similarity	3	2	1	1	0
 src/iso19111/select.rs	iso19111::select::reproject_box	0	0	1	0	0
 src/iso19111/select.rs	iso19111::select::select_alternatives_for_crs	1	1	0	0	0
 src/iso19111/select.rs	iso19111::select::sort_written	3	0	0	0	0

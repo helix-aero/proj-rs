@@ -1,5 +1,5 @@
-//! Operation chosen between two national ETRS89 frames. The names come from
-//! `projinfo --summary --spatial-test intersects` of PROJ 9.9.1.
+//! Operation chosen between two national ETRS89 frames. The names are those of
+//! `projinfo --summary --spatial-test intersects` of PROJ 9.9.1, but where a test says otherwise.
 
 use std::path::Path;
 use std::process::Command;
@@ -19,13 +19,16 @@ fn best(source: &str, target: &str) -> String {
     text.lines().nth(1).unwrap_or_default().to_owned()
 }
 
+/// PROJ 9.9.1 takes `Inverse of ETRS89 to ETRS89-ALB [KRGJSH 2014] + ETRS89 to ETRS89-ALB [2008]`, as
+/// if the two realizations were the same, although its source quotes IOGP 373-07-7: the ETRF2000 hub
+/// when there is no direct transformation.
 #[test]
-fn etrf2000_hub_does_not_go_before_the_ensemble() {
-    assert_eq!(
-        best("EPSG:11053", "EPSG:11047"),
-        "unknown id, Inverse of ETRS89 to ETRS89-ALB [KRGJSH 2014] + ETRS89 to ETRS89-ALB [2008] \
-         , 0.1 m, Albania - onshore and offshore."
-    );
+fn etrf2000_hub_goes_before_the_ensemble() {
+    for (source, target) in [("EPSG:11053", "EPSG:11047"), ("EPSG:11047", "EPSG:11053")] {
+        let name = best(source, target);
+        assert!(name.contains("to ETRF2000 (1) + Inverse of"), "{name}");
+        assert!(!name.contains("ETRS89 to ETRS89-"), "{name}");
+    }
 }
 
 /// Hungary ends at 48.58° north, where Czechia starts.

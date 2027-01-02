@@ -6,6 +6,8 @@ rest is outside semver.
 
 ## Unreleased
 
+## 1.5.0
+
 - **PROJ-RS now goes its own way.** Where PROJ 9.9.1 is wrong, PROJ-RS gives the right answer. The list, with both values, is
   [docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md). Results that change on official systems:
   - `EPSG:31300` (Belge Lambert 72) and the EPSG method 9803: 745 m. `EPSG:31370` was right.
@@ -58,6 +60,9 @@ rest is outside semver.
 - `projsync` takes the name of a file after the last `/` or `\`: an address could name a file in another directory on Windows.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- The candidate operations between two CRSs are ranked by an order: PROJ's comparison allows circles, and its first answer then depends on
+  the sort of the C++ library. The operation applied changes for some pairs of national realizations of ETRS89, such as `EPSG:11047` to
+  `EPSG:11053`, which goes through ETRF2000.
 - Twenty-five CRSs that PROJ accepts and cannot compute work: the EPSG methods 9817, 9826, 9828 and 9830 (`EPSG:2218` in Greenland, `EPSG:22700`
   in the Levant, `EPSG:5017` in Portugal, `EPSG:2985` in Antarctica).
 - `calcofi`, `nzmg` and `s2` take a latitude less than 1e-12 radian beyond the south pole as the pole, as they did in the north.

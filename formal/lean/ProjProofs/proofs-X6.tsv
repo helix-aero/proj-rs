@@ -1,0 +1,5 @@
+file	item	theorem	says
+src/iso19111/factory.rs	factory::remove_uninteresting_ops	ProjModel.X5Dropped.x5_uninteresting_is_covered	an operation is dropped only when one that stays is the same or serves the same area with an accuracy known and no worse, and fewer steps
+src/iso19111/factory.rs	factory::select_candidates	ProjModel.X5Dropped.x5_select_candidates	all answers passed the filter, the first is a best one, the answer is in order, and each one that passed has one standing for it, a ballpark or a null one aside (over the reals, < 1e6 candidates)
+src/iso19111/factory.rs	factory::filter_and_sort, factory::filtered_indices	ProjModel.X5RowOrder.x5_filter_any_order	the same operations are kept, each as many times, whatever the order they were found in
+src/iso19111/factory.rs	factory::select_candidates	ProjModel.X5RowOrder.x5_select_any_order	operations found in another order give the very same answer when no two different ones are tied in rank (over the reals, < 1e6)
