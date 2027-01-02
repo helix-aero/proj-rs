@@ -1,0 +1,82 @@
+name: Bench
+
+# Speed of proj-rs, next to the checks and not one of them: no ruleset asks for it, so a red run blocks no merge.
+#   regression: at each push on main, the new commit against the one before, both built and timed in turn on the
+#     same runner. Red when a case is more than 4 % slower, beyond its own noise (tools/bench/regression.py).
+#   record: by hand, the numbers of the README against PROJ 9.9.1 on the three machines it names, as artifacts.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/bench.yml
+      - tools/bench/regression.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - run: git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
+      - run: cargo build --release --bin proj-rs-bench
+      - run: cargo build --release --bin proj-rs-bench
+        working-directory: ${{ runner.temp }}/before
+      - run: lscpu | grep 'Model name'
+      - run: python3 tools/bench/regression.py "$RUNNER_TEMP/before" .
+
+  record:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, cpu: EPYC 7763, pin: taskset -c 2 }
+          - { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, cpu: Neoverse-N2, pin: taskset -c 2 }
+          - { os: macos-latest, machine: gha-macos-arm64-m1, cpu: Apple M1, pin: "" }
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      # The ARM runner has no Chrome. The cards are drawn from the artifacts, with tools/bench/cards.py.
+      CHROME_PATH: "true"
+      BENCH_MACHINE: ${{ matrix.machine }}
+      BENCH_ROUNDS: "5"
+      PROJ_RS_LIBPROJ_DIR: ${{ github.workspace }}/target/proj-reference/build/lib
+    steps:
+      # A runner name covers several CPUs and a machine of the history is one: on another CPU, stop and run it again.
+      - run: (lscpu || sysctl -n machdep.cpu.brand_string) | grep '${{ matrix.cpu }}'
+        shell: bash
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake libsqlite3-dev sqlite3 libtiff-dev libcurl4-openssl-dev valgrind
+      - run: tools/build-reference.sh
+      - run: ${{ matrix.pin }} sh bench/record.sh
+      - if: matrix.machine == 'gha-ubuntu-24.04-x86_64'
+        run: |
+          ${{ matrix.pin }} sh bench/billion.sh
+          sh bench/footprint.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-${{ matrix.machine }}
+          path: |
+            bench/history.jsonl
+            bench/billion.json
+            bench/footprint.json
