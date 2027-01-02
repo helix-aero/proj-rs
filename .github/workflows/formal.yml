@@ -131,8 +131,9 @@ jobs:
           verus=$(find "$RUNNER_TEMP/verus" -name verus -type f)
           echo "VERUS=$verus" >> "$GITHUB_ENV"
           echo "TLA_JAR=$RUNNER_TEMP/tla2tools.jar" >> "$GITHUB_ENV"
-          # Verus names the Rust toolchain it was built with, and asks for it.
-          rustup toolchain install "$("$verus" --version | sed -n 's/.*Toolchain: *//p')" --profile minimal
+          # Verus runs only with the Rust toolchain it was built with.
+          toolchain=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+-x86_64-unknown-linux-gnu' "$(dirname "$verus")/version.json" | head -1)
+          rustup toolchain install "$toolchain" --profile minimal
       - run: formal/verus.sh
       - run: formal/tla/check.sh
 
